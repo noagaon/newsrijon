@@ -258,7 +258,7 @@
     ctx.setTransform(SCALE * K, 0, 0, SCALE * K, 0, 0);   // এখন থেকে সব মাপ pt
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, PW, PH);                           // বর্ডারের বাইরের অংশ সবসময় সাদা
-    ctx.fillStyle = ({ general: '#d3eac8', expat: '#cde1f7', junior: '#f9cfcf', donor: '#ffeeaa' }[d.memberType]) || '#fff';   // বর্ডারের ভেতরে হালকা রং: সাধারণ সবুজ, প্রবাসী নীল, জুনিয়র লাল, দাতা হলুদ
+    ctx.fillStyle = ({ general: '#d3eac8', expat: '#cde1f7', junior: '#e3d2f1', donor: '#ffeeaa' }[d.memberType]) || '#fff';   // বর্ডারের ভেতরে হালকা রং: সাধারণ সবুজ, প্রবাসী নীল, জুনিয়র বেগুনি, দাতা হলুদ
     ctx.fillRect(14.8, 14.8, PW - 29.6, PH - 29.6);
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left';
@@ -490,8 +490,8 @@
 
     // সবুজ ঘর: একপাশে যাচাই-কিউআর (আগের মাপেই, ৬৪ পয়েন্ট), অন্যপাশে সদস্য ধরণ (সাধারণ/প্রবাসী…)
     var BX = 207, BY = 205, BW = 181, BH = 68;
-    // রং: সাধারণ সবুজ, প্রবাসী নীল, জুনিয়র লাল, দাতা হলুদ
-    var TC = { general: ['#2e7031', '#fff'], expat: ['#1f4e9c', '#fff'], junior: ['#c00000', '#fff'], donor: ['#ffc000', '#3b2a00'] }[d.memberType] || ['#2e7031', '#fff'];
+    // রং: সাধারণ সবুজ, প্রবাসী নীল, জুনিয়র বেগুনি, দাতা হলুদ
+    var TC = { general: ['#2e7031', '#fff'], expat: ['#1f4e9c', '#fff'], junior: ['#6a1b9a', '#fff'], donor: ['#ffc000', '#3b2a00'] }[d.memberType] || ['#2e7031', '#fff'];
     ctx.fillStyle = TC[0];
     roundRect(ctx, BX, BY, BW, BH, 9);
     ctx.fill();
