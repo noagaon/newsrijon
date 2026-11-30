@@ -258,7 +258,7 @@
     ctx.setTransform(SCALE * K, 0, 0, SCALE * K, 0, 0);   // এখন থেকে সব মাপ pt
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, PW, PH);                           // বর্ডারের বাইরের অংশ সবসময় সাদা
-    ctx.fillStyle = ({ general: '#e9f5e4', expat: '#e6f0fb', junior: '#fde8e8', donor: '#fff8d6' }[d.memberType]) || '#fff';   // বর্ডারের ভেতরে হালকা রং: সাধারণ সবুজ, প্রবাসী নীল, জুনিয়র লাল, দাতা হলুদ
+    ctx.fillStyle = ({ general: '#d3eac8', expat: '#cde1f7', junior: '#f9cfcf', donor: '#ffeeaa' }[d.memberType]) || '#fff';   // বর্ডারের ভেতরে হালকা রং: সাধারণ সবুজ, প্রবাসী নীল, জুনিয়র লাল, দাতা হলুদ
     ctx.fillRect(14.8, 14.8, PW - 29.6, PH - 29.6);
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left';
@@ -338,13 +338,13 @@
     ctx.stroke();
 
     // শিরোনাম পিল
-    ctx.fillStyle = '#92d050';
+    ctx.fillStyle = '#e00000';
     roundRect(ctx, 211, 177, 173, 23, 11.5);
     ctx.fill();
     ctx.strokeStyle = '#000';
     ctx.lineWidth = 1.1;
     ctx.stroke();
-    ctx.fillStyle = '#000';
+    ctx.fillStyle = '#fff';
     ctx.font = font(700, 17);
     ctx.textAlign = 'center';
     ctx.fillText('সদস্য নিবন্ধন ফরম', CX, 194.6);
