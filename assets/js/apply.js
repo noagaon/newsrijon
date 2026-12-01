@@ -456,6 +456,7 @@
     });
     ['permitName', 'permitFather', 'permitPhone'].forEach(function (id) { $(id).value = ''; });
     $('permitType').value = '';
+    presetSingle();
     setApproved(false); $('permitBtn').disabled = false; pStatus('', ''); loadCaptcha();
     window.scrollTo({ top: $('permitName').getBoundingClientRect().top + window.pageYOffset - 120, behavior: 'smooth' });
   });
@@ -731,6 +732,14 @@
 
   // শুরু: ক্যাপচা লোড, আগের অনুরোধ থাকলে চালিয়ে যাওয়া
   loadCaptcha();
+  // দাতা ফরমে সদস্য ধরণের একটিই বিকল্প থাকে — নিজে থেকে বাছাই হয়ে যায়
+  function presetSingle() {
+    ['permitType', 'memberType'].forEach(function (id) {
+      var el = $(id), o = el && [].filter.call(el.options, function (x) { return x.value; });
+      if (o && o.length === 1 && el.options.length === 1) { el.value = o[0].value; if (id === 'memberType') el.dispatchEvent(new Event('change')); }
+    });
+  }
+  presetSingle();
   accessId = stored(); store(accessId);
   try {
     var sv = JSON.parse(localStorage.getItem('srijon_access_fill') || 'null');

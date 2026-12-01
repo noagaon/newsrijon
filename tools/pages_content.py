@@ -285,10 +285,9 @@ def member_rows(key):
 
 BODY['members'] = (
     p('সৃজনশীল তরুণ সংঘ এর প্রতিষ্ঠাকালীন সময় থেকে বর্তমান সময় পর্যন্ত সকল শ্রেণির সকল সদস্যের তালিকা:', 'lead')
-    + '<div class="tabs-links">' + ''.join('<a href="#%s">%s</a>' % (k, esc(t)) for k, t in [('general', 'সাধারণ সদস্য'), ('expat', 'প্রবাসী সদস্য'), ('donor', 'দাতা সদস্য'), ('junior', 'জুনিয়র সদস্য')]) + '</div>'
+    + '<div class="tabs-links">' + ''.join('<a href="#%s">%s</a>' % (k, esc(t)) for k, t in [('general', 'সাধারণ সদস্য'), ('expat', 'প্রবাসী সদস্য'), ('junior', 'জুনিয়র সদস্য')]) + '</div>'
     + card('সাধারণ সদস্য', table(MEMBER_HEADS, member_rows('general')), icon='🧑‍🤝‍🧑', id_='general')
     + card('প্রবাসী সদস্য', table(MEMBER_HEADS, member_rows('expat')), icon='✈️', id_='expat')
-    + card('দাতা সদস্য', table(MEMBER_HEADS, member_rows('donor')), icon='💝', id_='donor')
     + card('জুনিয়র সদস্য', table(MEMBER_HEADS, member_rows('junior')), icon='🌱', id_='junior')
 )
 

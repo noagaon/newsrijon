@@ -70,6 +70,9 @@ p { margin: 0 0 1em; }
 .hero h1 { font-size: clamp(30px, 11vw, 56px); font-weight: 800; line-height: 1.35; margin: 0 0 .35em; text-wrap: balance; }
 .hero-slogan { font-size: clamp(20px, 7vw, 32px); font-weight: 700; line-height: 1.6; margin: 0 0 .5em; }
 .hero-desc { font-size: clamp(15px, 4.7vw, 21px); line-height: 1.55; max-width: 760px; margin: 0 auto 1.3em; }
+.hero-donor { display: flex; justify-content: center; margin-top: 11px; }
+.btn-donor { background: #fff8d6; color: #5a4300; border: 2px solid #ffc000; padding: 12px 22px; border-radius: 12px; font-weight: 700; font-size: 16px; text-align: center; }
+.btn-donor:hover { background: #ffeeaa; }
 .hero-btns { display: flex; flex-wrap: nowrap; gap: 11px; justify-content: center; }
 .hero-btns .btn { padding: 11px 14px; font-size: 15px; border-radius: 10px; white-space: nowrap; }
 @media (min-width: 700px) {

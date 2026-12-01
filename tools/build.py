@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from site_lib import *            # noqa
 import pages_content as pc        # noqa
 import content as ct              # noqa
-from form_page import membership_body, FORM_SCRIPTS  # noqa
+from form_page import membership_body, FORM_SCRIPTS, FEES  # noqa
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 EMPTY = {'notices': 'এই মুহূর্তে কোনো নোটিশ নেই। নতুন নোটিশ প্রকাশিত হলে এখানে দেখা যাবে।', 'news': 'এই মুহূর্তে কোনো সংবাদ প্রকাশিত নেই। শীঘ্রই এখানে নতুন সংবাদ যুক্ত হবে।'}
@@ -65,7 +65,7 @@ def home_body():
                  p('সৃজনশীল তরুণ সংঘ এর প্রতিষ্ঠাকালীন সময় থেকে বর্তমান সময় পর্যন্ত সকল শ্রেণির সকল সদস্যের তালিকা:')
                  + '<ul class="lead-list">'
                  + ''.join('<li><strong>%s:</strong> %s</li>' % (esc(t), more_link(href('members', k), '%s তালিকা দেখুন এখানে' % t)) for k, t in [
-                     ('general', 'সাধারণ সদস্য'), ('expat', 'প্রবাসী সদস্য'), ('donor', 'দাতা সদস্য'), ('junior', 'জুনিয়র সদস্য')])
+                     ('general', 'সাধারণ সদস্য'), ('expat', 'প্রবাসী সদস্য'), ('junior', 'জুনিয়র সদস্য')])
                  + '</ul>', None, id_='members'))
     S.append(sec('ইউনিট',
                  p('আমাদের কার্যক্রমকে সফল-সার্থক করার জন্য প্রয়োজন অনুযায়ী বিভিন্ন ইউনিট গঠন করা হয়, যাতে স্বেচ্ছাসেবীরা সহজে কাজ করতে পারে।')
@@ -161,6 +161,7 @@ def hero():
     <p class="hero-slogan">সামাজিক উন্নয়ন ও ন্যায়বিচার,<br>তারুণ্যের অঙ্গীকার</p>
     <p class="hero-desc">শিক্ষা, স্বাস্থ্য, পরিবেশ, সংস্কৃতি, ক্রীড়া ও সচেতনতার মাধ্যমে সামাজিক ও মানবিক সমস্যার সমাধানে তরুণদের সম্মিলিত উদ্যোগ।</p>
     <div class="hero-btns"><a class="btn btn-light" href="pages/about.html">আমাদের পথচলা</a><a class="btn btn-ghost" href="pages/membership.html#apply">সদস্য হতে চাই</a></div>
+    <div class="hero-donor"><a class="btn btn-donor" href="pages/donors.html#join">💝 দাতা তালিকায় যুক্ত হতে চাই</a></div>
   </div></div>
 </section>
 '''
@@ -225,6 +226,15 @@ def build_pages():
         if slug == 'membership':
             body = membership_body()
             extra = FORM_SCRIPTS
+        elif slug == 'donors':
+            body = (p('সংগঠনের কার্যক্রমকে এগিয়ে নিতে যাঁরা স্বেচ্ছায় আর্থিক বা অন্য কোনোভাবে পাশে দাঁড়াতে চান, তাঁদের জন্য এই দাতা গোষ্ঠী। নিচের ফরম পূরণ করে দাতা তালিকায় যুক্ত হোন, আর তার নিচে বর্তমান দাতাদের তালিকা দেখুন।')
+                    + '<div class="tabs-links"><a href="#join">দাতা তালিকায় যুক্ত হোন</a><a href="#list">দাতা তালিকা</a></div>'
+                    + '<h2 class="sub-title" id="join">দাতা তালিকায় যুক্ত হোন</h2>'
+                    + '<h3>দাতা সদস্যপদের আবেদন ফি</h3><div class="fees">%s</div>' % ''.join('<div class="fee"><span>%s</span><strong>%s টাকা</strong></div>' % (esc(a), esc(b)) for a, b in FEES if a == 'দাতা সদস্য')
+                    + membership_body(donor=True)
+                    + '<h2 class="sub-title" id="list">দাতা তালিকা</h2>'
+                    + table(pc.MEMBER_HEADS, pc.member_rows('donor')))
+            extra = FORM_SCRIPTS + '<script src="../config.js"></script><script src="../assets/js/member-photos.js" defer></script>'
         elif slug == 'feedback':
             body = pc.BODY[slug]
             extra = '<script src="../config.js"></script>\n<script src="../assets/js/feedback.js" defer></script>'

@@ -56,8 +56,8 @@ def addr_block(prefix, title):
                   'para': pick(prefix, 'Para', 'পাড়া', PARA, required=False)}
 
 
-def membership_body():
-    fee_cards = ''.join('<div class="fee"><span>%s</span><strong>%s টাকা</strong></div>' % (esc(a), esc(b)) for a, b in FEES)
+def membership_body(donor=False):
+    fee_cards = ''.join('<div class="fee"><span>%s</span><strong>%s টাকা</strong></div>' % (esc(a), esc(b)) for a, b in FEES if (a == 'দাতা সদস্য') == donor)
     tips = ul([
         'সংগঠনের লক্ষ্য, উদ্দেশ্য ও নীতিমালা ভালোভাবে জানুন।',
         'নিজের আগ্রহ, দক্ষতা ও সময়ের সঙ্গে সামঞ্জস্য রেখে দায়িত্ব নেওয়ার মানসিকতা তৈরি করুন।',
@@ -86,7 +86,7 @@ def membership_body():
     <div class="field"><label for="permitPhone">৩। ফোন নম্বর: <span class="req">*</span></label><input id="permitPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel"><small>বাংলা বা ইংরেজি, যেকোনো ভাষায় লিখতে পারবেন</small></div>
   </div>
   <div class="field"><label for="permitType">৪। সদস্য ধরণ: <span class="req">*</span></label>
-    <select id="permitType"><option value="">— নির্বাচন করুন —</option><option value="general">(ক) সাধারণ সদস্য</option><option value="expat">(খ) প্রবাসী সদস্য</option><option value="junior">(গ) জুনিয়র সদস্য</option><option value="donor">(ঘ) দাতা সদস্য</option></select>
+    <select id="permitType">@@PERMIT_OPTS@@</select>
     <small>এটি মূল ফরমে নিজে থেকে বসে যাবে</small></div>
   <div class="field cap-row"><label for="capAns">নিরাপত্তা প্রশ্ন: <strong id="capQ">…</strong> = ? <span class="req">*</span></label>
     <div class="cap-line"><input id="capAns" type="text" inputmode="numeric" maxlength="4" autocomplete="off"><button type="button" class="linklike" id="capRefresh">নতুন প্রশ্ন</button></div></div>
@@ -120,11 +120,7 @@ def membership_body():
   <div class="row-3">
     <div class="field"><label for="memberType">১। সদস্য ধরণ <span class="req">*</span></label>
       <select id="memberType" name="memberType" required>
-        <option value="">— নির্বাচন করুন —</option>
-        <option value="general">(ক) সাধারণ সদস্য</option>
-        <option value="expat">(খ) প্রবাসী সদস্য</option>
-        <option value="junior">(গ) জুনিয়র সদস্য</option>
-        <option value="donor">(ঘ) দাতা সদস্য</option>
+@@TYPE_OPTS@@
       </select></div>
     <div class="field"><label for="reference">সূত্র/সুপারিশ <span class="req">*</span></label>
       <select id="reference" name="reference" required>
@@ -232,6 +228,16 @@ def membership_body():
         'perm': addr_block('perm', 'স্থায়ী ঠিকানা'),
         'cur': addr_block('cur', 'বর্তমান ঠিকানা'),
     }
+    ph = '<option value="">— নির্বাচন করুন —</option>'
+    if donor:      # দাতা ফরম: শুধু দাতা সদস্য
+        pop = to = '<option value="donor" selected>দাতা সদস্য</option>'
+    else:
+        pop = ph + '<option value="general">(ক) সাধারণ সদস্য</option><option value="expat">(খ) প্রবাসী সদস্য</option><option value="junior">(গ) জুনিয়র সদস্য</option>'
+        to = ph + '\n        <option value="general">(ক) সাধারণ সদস্য</option>\n        <option value="expat">(খ) প্রবাসী সদস্য</option>\n        <option value="junior">(গ) জুনিয়র সদস্য</option>\n'
+    permit = permit.replace('@@PERMIT_OPTS@@', pop)
+    form = form.replace('@@TYPE_OPTS@@', to)
+    if donor:
+        return '<div id="formArea">' + permit + form + '</div>'
     return intro + '<div id="formArea">' + permit + form + '</div>'
 
 
