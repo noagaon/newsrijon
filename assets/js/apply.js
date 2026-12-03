@@ -6,7 +6,7 @@
   'use strict';
 
   var CFG = window.SRIJON_CONFIG || {};
-  var FEE_NUM = { general: 1000, expat: 1200, junior: 100, donor: 1100 };
+  var FEE_NUM = { general: 1000, expat: 1200, junior: 100, donor: 1000 };
   var REF_DISCOUNT = 0.2;                                    // রেফারেন্স থাকলে ২০% ছাড়
   var REF_LABEL = { none: 'কোন সূত্র/সুপারিশ নেই', junior: 'জুনিয়র সদস্য ছিলাম', general: 'সাধারণ সদস্য ছিলাম', expat: 'প্রবাসী সদস্য ছিলাম', donor: 'দাতা সদস্য ছিলাম' };
   function feeAmount(t, ref) {
@@ -367,12 +367,18 @@
   pName.addEventListener('blur', function () { setTimeout(hideSug, 150); });
 
   // দাতা ফরম: "নোয়াগাঁও গ্রামের" বাছাই করলে নামের ঘরে ডাটাবেইজ থেকে সাজেশন আসে; "অন্য গ্রাম/মহল্লা/এলাকার" হলে নিজে লিখতে হয়
+  var donorPick = null;
   if (DONOR) (function () {
     var nb = $('nameBn'), kind = $('donorKind'), box = document.createElement('div'), seq = 0, tm = null;
+    function clearPick() {
+      if (!donorPick) return; donorPick = null;
+      ['mother', 'dob', 'gender', 'religion'].forEach(function (id) { if (isSrv(id)) unmaskField(id, true); });
+    }
     box.className = 'sug'; box.hidden = true; nb.parentNode.classList.add('sug-wrap'); nb.parentNode.appendChild(box);
     nb.setAttribute('autocomplete', 'off');
     function hide() { box.hidden = true; box.innerHTML = ''; }
     nb.addEventListener('input', function () {
+      if (donorPick && donorPick.n !== nb.value) clearPick();
       clearTimeout(tm);
       var q = nb.value.trim();
       if (kind.value !== 'noagaon' || !q) { hide(); return; }
@@ -385,12 +391,16 @@
             var b = document.createElement('button'); b.type = 'button'; b.textContent = it.n;
             b.addEventListener('mousedown', function (e) { e.preventDefault(); });
             b.addEventListener('click', function () {
-              nb.value = it.n; hide();
-              post({ action: 'pick', k: it.k }).then(function (pr) {
-                if (pr && pr.ok) {
-                  if (pr.father && !val('father')) $('father').value = pr.father;
-                  if (pr.gender && $('gender') && !val('gender')) $('gender').value = pr.gender;
+              nb.value = it.n; hide(); clearPick(); donorPick = it;
+              [['mother', 2], ['dob', 4], ['gender', 8], ['religion', 16]].forEach(function (f) {      // ডাটাবেইজে যে তথ্য আছে তা নিজে থেকে বসে (ব্যবহারকারী দেখে না), আগের মতো
+                if (it.m & f[1]) {
+                  var el = $(f[0]); el.value = ''; el.dataset.srv = '1';
+                  if (f[0] === 'religion') el.dispatchEvent(new Event('change'));
+                  maskField(f[0], false);
                 }
+              });
+              post({ action: 'pick', k: it.k }).then(function (pr) {
+                if (pr && pr.ok && donorPick === it && pr.father) $('father').value = pr.father;
               }).catch(function () {});
               $('father').focus();
             });
@@ -401,7 +411,7 @@
       }, 220);
     });
     nb.addEventListener('blur', function () { setTimeout(hide, 150); });
-    kind.addEventListener('change', hide);
+    kind.addEventListener('change', function () { hide(); if (kind.value !== 'noagaon') clearPick(); });
   })();
 
   // ---------- অনুমতির তথ্য মূল ফরমে বসানো; ব্যবহারকারী কেবল "তথ্য বসানো হয়েছে" দেখে ----------
@@ -655,7 +665,8 @@
       nid: en(val('nid')).replace(/[\s-]/g, ''), birthReg: '',
       phone: en(val('phone')).replace(/[\s-]/g, ''), whatsapp: en(val('whatsapp')).replace(/[\s-]/g, ''), email: val('email'),
       perm: perm, addrSame: false, cur: cur, currentText: addrText(cur),
-      country: 'বাংলাদেশ', countryType: 'বাংলাদেশ', website: form.website.value, accessId: ''
+      country: 'বাংলাদেশ', countryType: 'বাংলাদেশ', website: form.website.value, accessId: '',
+      dbRow: donorPick && donorPick.n === val('nameBn') && val('donorKind') === 'noagaon' ? donorPick.k : 0
     };
   }
   function collect() {

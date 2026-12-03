@@ -28,7 +28,7 @@ var CONFIG = {
     donor:   '14a9y9wRFKKEAy8XgXDJtDUlAqh-fX0r2'    // দাতা সদস্য আবেদন
   },
   TYPE_LABEL: { general: 'সাধারণ সদস্য', expat: 'প্রবাসী সদস্য', junior: 'জুনিয়র সদস্য', donor: 'দাতা সদস্য' },
-  FEES: { general: 1000, expat: 1200, junior: 100, donor: 1100 },
+  FEES: { general: 1000, expat: 1200, junior: 100, donor: 1000 },
   REF_DISCOUNT: 0.2,                                   // রেফারেন্স থাকলে নিবন্ধন ফির ২০% কম
   REF_LABEL: { none: 'কোন সূত্র/সুপারিশ নেই', junior: 'জুনিয়র সদস্য ছিলাম', general: 'সাধারণ সদস্য ছিলাম', expat: 'প্রবাসী সদস্য ছিলাম', donor: 'দাতা সদস্য ছিলাম' },
   MAX_PHOTO_BYTES: 8 * 1024 * 1024,
@@ -551,7 +551,8 @@ function submit_(d) {
     }
 
     // পিতা/মাতা/জন্ম তারিখ: ডাটাবেইজে থাকলে সেখান থেকে (ব্যবহারকারী দেখে না), না থাকলে ফরমে লেখা মান
-    var dbr = Number(preq.rec['ডাটাবেইজ সারি']) > 0 ? dbRecord_(Number(preq.rec['ডাটাবেইজ সারি'])) : null;
+    var dbRowN = isDonor ? (String(d.donorKind) === 'noagaon' ? Number(d.dbRow) || 0 : 0) : Number(preq.rec['ডাটাবেইজ সারি']);
+    var dbr = dbRowN > 0 ? dbRecord_(dbRowN) : null;
     if (dbr && normName_(dbr.name) !== normName_(d.nameBn)) dbr = null;       // নাম বদলালে ডাটাবেইজের তথ্য নয়
     d.father = (dbr && dbr.father) || String(d.father || '').trim() || String(preq.rec['পিতার নাম'] || '').trim();
     d.mother = (dbr && dbr.mother) || String(d.mother || '').trim();
@@ -591,12 +592,12 @@ function submit_(d) {
     }
     var t = nowInfo_();
 
-    // ক্রমিক ফরম নম্বর: STS-২০২৬-০০০১ (বছর অনুযায়ী নতুন করে শুরু)
+    // ক্রমিক ফরম নম্বর: STS-২০২৬-০০০১ (বছর অনুযায়ী নতুন করে শুরু); দাতা: STS/D-00001 (বছরহীন, আলাদা ধারা)
     var props = PropertiesService.getScriptProperties();
-    var key = (isDonor ? 'seqd_' : 'seq_') + t.year;      // দাতা ফরমের নম্বর আলাদা ধারা
+    var key = isDonor ? 'seqd_all' : 'seq_' + t.year;
     var seq = Number(props.getProperty(key) || 0) + 1;
     props.setProperty(key, String(seq));
-    var formNo = (isDonor ? 'STD-' : 'STS-') + t.year + '-' + ('0000' + seq).slice(-4);
+    var formNo = isDonor ? 'STS/D-' + ('00000' + seq).slice(-5) : 'STS-' + t.year + '-' + ('0000' + seq).slice(-4);
 
     var vcode = 'v' + Utilities.getUuid().replace(/-/g, '').slice(0, 9);      // ফরম ও আইডি কার্ডের কিউআর-এর গোপন যাচাই-কোড (প্রতি আবেদনে আলাদা)
     var cur = d.addrSame ? 'স্থায়ী ঠিকানার অনুরূপ' : safe_(d.currentText, 500);
