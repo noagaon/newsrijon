@@ -415,7 +415,7 @@
       window.SrijonQR.draw(ctx, window.SrijonQR.verifyUrl(d.formNo, d.vcode), 45, 213.5, 66, d._qlogo, 1 / (SCALE * K), 'H', 1);
     }
     yBox(ctx, 118, 240, 'ফরম নম্বর:', 167, 226, 136, 18, d.formNo);
-    yBox(ctx, 338, 240, 'ধরণ:', 361, 226, 201, 18, 'দাতা সদস্য', 13.4, 500);
+    yBox(ctx, 338, 240, 'ধরণ:', 361, 226, 201, 18, (d.donorKindLabel || 'দাতা সদস্য'), 13.4, 500);
     yBox(ctx, 118, 263, 'সদস্য নম্বর:', 167, 249, 136, 18, d.memberNo || '');
     yBox(ctx, 338, 263, 'নিবন্ধন ফি:', 383, 249, 179, 18, d.feeText || '');
     ctx.strokeStyle = '#e32d91'; ctx.lineWidth = 0.8;

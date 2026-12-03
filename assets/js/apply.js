@@ -6,7 +6,7 @@
   'use strict';
 
   var CFG = window.SRIJON_CONFIG || {};
-  var FEE_NUM = { general: 1000, expat: 1200, junior: 100, donor: 2000 };
+  var FEE_NUM = { general: 1000, expat: 1200, junior: 100, donor: 1100 };
   var REF_DISCOUNT = 0.2;                                    // রেফারেন্স থাকলে ২০% ছাড়
   var REF_LABEL = { none: 'কোন সূত্র/সুপারিশ নেই', junior: 'জুনিয়র সদস্য ছিলাম', general: 'সাধারণ সদস্য ছিলাম', expat: 'প্রবাসী সদস্য ছিলাম', donor: 'দাতা সদস্য ছিলাম' };
   function feeAmount(t, ref) {
@@ -29,6 +29,7 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var form = $('applyForm');
+  var DONOR = form.getAttribute('data-donor') === '1';   // দাতা নিবন্ধন ফরম: অনুমতি ও সূত্র/সুপারিশ নেই
   if (!form) return;
 
   var geo = null;
@@ -129,7 +130,7 @@
   // ---------- ইন্টারঅ্যাকশন ----------
   function syncNidRules() {
     var t = val('memberType');
-    $('nidReq').hidden = t !== 'general';
+    if ($('nidReq')) $('nidReq').hidden = t !== 'general';
     $('birthRegWrap').hidden = t !== 'junior';
     if (t !== 'junior') $('birthReg').value = '';
     $('nidHelp').textContent = t === 'junior' ? 'এনআইডি অথবা জন্মনিবন্ধন সনদ নম্বর — যেকোনো একটি বাধ্যতামূলক'
@@ -209,6 +210,7 @@
   }
   $('cfCountry').addEventListener('change', syncCfLabels);
   function syncExpat() {
+    if (DONOR) return;
     var ex = isExpat();
     $('curForeign').hidden = !ex; $('curRadios').hidden = ex; $('countryRow').hidden = ex;
     if (ex) { $('curWrap').hidden = true; syncCfLabels(); }
@@ -263,7 +265,8 @@
 
   Array.prototype.forEach.call(form.querySelectorAll('input[name="addrSame"]'), function (r) {
     r.addEventListener('change', function () {
-      $('curWrap').hidden = form.addrSame.value !== 'diff';
+      if (DONOR) $('permWrap').hidden = form.addrSame.value !== 'diff';
+      else $('curWrap').hidden = form.addrSame.value !== 'diff';
     });
   });
 
@@ -498,7 +501,38 @@
     return false;
   }
 
+  function validateDonor() {
+    if (!val('nameBn')) return fail('nameBn', 'নাম (বাংলায়) লিখুন।');
+    if (!/^[\u0980-\u09FF\u200c\u200d\s.\-]+$/.test(val('nameBn'))) return fail('nameBn', 'নাম (বাংলায়) শুধু বাংলা অক্ষরে লিখুন।');
+    if (val('nameEn') && !/^[A-Za-z\s.\-']+$/.test(val('nameEn'))) return fail('nameEn', 'নাম (ইংরেজিতে) শুধু ইংরেজি অক্ষরে লিখুন।');
+    if (!val('father')) return fail('father', 'পিতার নাম লিখুন।');
+    if (val('dob') && new Date(val('dob')) > new Date()) return fail('dob', 'জন্ম তারিখ ভবিষ্যতের হতে পারে না।');
+    if (!val('profession')) return fail('profession', 'পেশা নির্বাচন করুন।');
+    if (val('profession') === '__other' && !val('professionOther')) return fail('professionOther', 'পেশা লিখুন।');
+    var nid = en(val('nid')).replace(/[\s-]/g, '');
+    if (nid && !/^(\d{10}|\d{13}|\d{17})$/.test(nid)) return fail('nid', 'এনআইডি নম্বর সঠিক নয় (১০, ১৩ বা ১৭ অঙ্ক)।');
+    var phone = en(val('phone')).replace(/[\s-]/g, '');
+    if (!phone) return fail('phone', 'ফোন নম্বর লিখুন।');
+    if (!/^\+?\d{7,16}$/.test(phone)) return fail('phone', 'ফোন নম্বর সঠিক নয়।');
+    var wa = en(val('whatsapp')).replace(/[\s-]/g, '');
+    if (wa && !/^\+?\d{7,16}$/.test(wa)) return fail('whatsapp', 'ওয়াটসঅ্যাপ নম্বর সঠিক নয়।');
+    if (val('email') && !$('email').checkValidity()) return fail('email', 'ইমেইল ঠিকানা সঠিক নয়।');
+    var p = 'cur', t = 'বর্তমান ঠিকানার ';
+    if (!val(p + 'Div')) return fail(p + 'Div', t + 'বিভাগ নির্বাচন করুন।');
+    if (!val(p + 'Dist')) return fail(p + 'Dist', t + 'জেলা নির্বাচন করুন।');
+    if (!val(p + 'Upa')) return fail(p + 'Upa', t + 'উপজেলা/সিটি কর্পোরেশন নির্বাচন করুন।');
+    if (!val(p + 'Thana')) return fail(p + 'Thana', t + 'থানা নির্বাচন করুন।');
+    if (!$(p + 'UnionWrap').hidden && !val(p + 'Union')) return fail(p + 'Union', t + 'ইউনিয়নের নাম লিখুন।');
+    if (!$(p + 'WardWrap').hidden && !pickWard(p)) return fail($(p + 'Ward').hidden ? p + 'WardText' : p + 'Ward', t + 'ওয়ার্ড নির্বাচন করুন।');
+    if (!pickVal(p + 'PO')) return fail(val(p + 'PO') === '__other' ? p + 'POOther' : p + 'PO', t + 'পোস্ট অফিস নির্বাচন করুন বা লিখুন।');
+    if (!pickVal(p + 'Village')) return fail(val(p + 'Village') === '__other' ? p + 'VillageOther' : p + 'Village', t + 'গ্রাম নির্বাচন করুন বা লিখুন।');
+    if (val(p + 'Para') === '__other' && !val(p + 'ParaOther')) return fail(p + 'ParaOther', t + 'পাড়ার নাম লিখুন।');
+    if (!$('agree').checked) return fail('agree', 'অঙ্গীকারনামায় টিক চিহ্ন দিন।');
+    return true;
+  }
+
   function validate() {
+    if (DONOR) return validateDonor();
     if (!val('memberType')) return fail('memberType', 'সদস্য ধরণ নির্বাচন করুন।');
     if (!val('nameBn')) return fail('nameBn', 'নাম (বাংলায়) লিখুন।');
     if (!val('nameEn')) return fail('nameEn', 'নাম (ইংরেজিতে) লিখুন।');
@@ -566,7 +600,28 @@
       a.union && 'ইউনিয়ন: ' + a.union + ' ইউনিয়ন পরিষদ', a.ward && 'ওয়ার্ড: ' + a.ward,
       'থানা: ' + a.thana, a.upa, 'জেলা: ' + a.dist, a.div + ' বিভাগ'].filter(Boolean).join(', ');
   }
+  function collectDonor() {
+    var cur = addr('cur'), same = form.addrSame.value !== 'diff';
+    var perm = same ? cur : addr('perm');
+    var dob = val('dob').split('-');
+    return {
+      memberType: 'donor', memberTypeLabel: TYPE_LABEL.donor, donorKind: val('donorKind'),
+      donorKindLabel: val('donorKind') === 'noagaon' ? 'নোয়াগাঁও গ্রামের' : 'অন্য গ্রাম/মহল্লা/এলাকার',
+      reference: 'none', referenceLabel: REF_LABEL.none, referenceProof: '', feeText: feeText('donor', 'none'),
+      nameBn: val('nameBn'), nameEn: val('nameEn').toUpperCase(), father: val('father'), mother: val('mother'),
+      dob: val('dob'), dobText: dob.length === 3 ? bn(dob[2] + '/' + dob[1] + '/' + dob[0]) : '',
+      gender: val('gender'), blood: val('blood'),
+      education: val('education') === '__other' ? val('educationOther') : val('education'),
+      profession: val('profession') === '__other' ? val('professionOther') : val('profession'),
+      religion: val('religion') === '__other' ? val('religionOther') : val('religion'),
+      nid: en(val('nid')).replace(/[\s-]/g, ''), birthReg: '',
+      phone: en(val('phone')).replace(/[\s-]/g, ''), whatsapp: en(val('whatsapp')).replace(/[\s-]/g, ''), email: val('email'),
+      perm: perm, addrSame: false, cur: cur, currentText: addrText(cur),
+      country: 'বাংলাদেশ', countryType: 'বাংলাদেশ', website: form.website.value, accessId: ''
+    };
+  }
   function collect() {
+    if (DONOR) return collectDonor();
     var perm = addr('perm');
     var ex = isExpat(), same = !ex && form.addrSame.value !== 'diff';
     var cur = ex ? foreignAddr() : (same ? perm : addr('cur'));
@@ -638,7 +693,7 @@
     if (busy) return;
     if (form.website.value) return;                        // হানিপট
     if (!geo) { setStatus('error', 'পেইজ লোড সম্পূর্ণ হয়নি, কিছুক্ষণ পর আবার চেষ্টা করুন।'); return; }
-    if (!approved || !accessId) { setStatus('error', 'অনুমতি পাওয়ার পর জমা দেওয়া যাবে। উপরে “অনুমতি নিন” অংশ দেখুন।'); return; }
+    if (!DONOR && (!approved || !accessId)) { setStatus('error', 'অনুমতি পাওয়ার পর জমা দেওয়া যাবে। উপরে “অনুমতি নিন” অংশ দেখুন।'); return; }
     if (!validate()) return;
 
     var data = collect();
@@ -660,6 +715,7 @@
         perm: data.perm, cur: data.cur, currentText: data.currentText, country: data.country,
         photoDataUrl: photoDataUrl, timestampEn: enStamp(res.timestamp)
       };
+      pdfData.donorKindLabel = data.donorKindLabel || '';
       return window.SrijonPDF.build(pdfData);
     }).then(function (pdf) {
       var url = URL.createObjectURL(pdf.blob);
@@ -698,8 +754,8 @@
       }
       var guard = function (e) { e.preventDefault(); e.returnValue = ''; return ''; };
       window.addEventListener('beforeunload', guard);       // সংরক্ষণ শেষ হওয়ার আগে পেইজ বন্ধ করলে সতর্কতা
-      var photoPayload = { action: 'photo', formNo: serverInfo.formNo, token: serverInfo.token, nameEn: data.nameEn, photo: photoDataUrl.split(',')[1], thumb: photoThumbUrl.split(',')[1] };
-      return Promise.all([upload(payload), upload(photoPayload)]).then(function (rs) {
+      var photoPayload = photoDataUrl ? { action: 'photo', formNo: serverInfo.formNo, token: serverInfo.token, nameEn: data.nameEn, photo: photoDataUrl.split(',')[1], thumb: photoThumbUrl.split(',')[1] } : null;
+      return Promise.all([upload(payload), photoPayload ? upload(photoPayload) : Promise.resolve(true)]).then(function (rs) {
         var okPdf = rs[0], okPhoto = rs[1];
         window.removeEventListener('beforeunload', guard);
         return Promise.resolve().then(function () {
@@ -721,17 +777,19 @@
           approved = false; accessId = ''; store(''); setApproved(false); $('permitBtn').disabled = false; loadCaptcha();
           setStatus('error', 'আপনার অনুমতি পাওয়া যায়নি বা মেয়াদ শেষ হয়েছে। উপরে নতুন করে অনুমতি নিন; আপনার পূরণ করা ফরম অক্ষত আছে।');
           pStatus('error', 'অনুমতির মেয়াদ শেষ বা ব্যবহৃত। নতুন করে অনুমতির জন্য পাঠান।');
+        } else if (err && err.code === 'limit') {
+          setStatus('error', 'এই ফোন নম্বর বা আজকের জন্য জমার সীমা শেষ। কিছুক্ষণ পর আবার চেষ্টা করুন বা সংগঠনের সাথে যোগাযোগ করুন।');
         } else if (err && err.code === 'duplicate') {
           setStatus('error', 'এই সদস্য ধরণে একই এনআইডি/জন্মনিবন্ধন নম্বর দিয়ে ইতোমধ্যে আবেদন করা হয়েছে। অন্য সদস্য ধরণে আবেদন করা যাবে। প্রয়োজনে সংগঠনের সাথে যোগাযোগ করুন।');
         } else setStatus('error', 'দুঃখিত, আবেদন জমা হয়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।' + (err && err.message && /[a-z]/i.test(err.message) ? '' : ' ' + (err.message || '')));
       }
     }).then(function () {
-      busy = false; btn.disabled = !approved;
+      busy = false; btn.disabled = !(approved || DONOR);
     });
   });
 
   // শুরু: ক্যাপচা লোড, আগের অনুরোধ থাকলে চালিয়ে যাওয়া
-  loadCaptcha();
+  if (!DONOR) loadCaptcha();
   // দাতা ফরমে সদস্য ধরণের একটিই বিকল্প থাকে — নিজে থেকে বাছাই হয়ে যায়
   function presetSingle() {
     ['permitType', 'memberType'].forEach(function (id) {
@@ -740,12 +798,15 @@
     });
   }
   presetSingle();
+  if (DONOR) { $('applySubmit').disabled = false; $('submitHint').hidden = false; }
+  else {
   accessId = stored(); store(accessId);
   try {
     var sv = JSON.parse(localStorage.getItem('srijon_access_fill') || 'null');
     if (sv && sv.rid && sv.rid === accessId) fillFromPermit(sv, false);
   } catch (e) {}
   if (accessId) { $('permitBtn').disabled = true; pStatus('info', 'আপনার আগের অনুরোধের অবস্থা দেখা হচ্ছে…'); poll(); }
+  }
 
   loadGeo().catch(function () {
     setStatus('error', 'ঠিকানার তালিকা লোড করা যায়নি। পেইজটি রিফ্রেশ করুন।');

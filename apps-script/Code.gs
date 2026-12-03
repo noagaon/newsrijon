@@ -27,7 +27,7 @@ var CONFIG = {
     donor:   '14a9y9wRFKKEAy8XgXDJtDUlAqh-fX0r2'    // দাতা সদস্য আবেদন
   },
   TYPE_LABEL: { general: 'সাধারণ সদস্য', expat: 'প্রবাসী সদস্য', junior: 'জুনিয়র সদস্য', donor: 'দাতা সদস্য' },
-  FEES: { general: 1000, expat: 1200, junior: 100, donor: 2000 },
+  FEES: { general: 1000, expat: 1200, junior: 100, donor: 1100 },
   REF_DISCOUNT: 0.2,                                   // রেফারেন্স থাকলে নিবন্ধন ফির ২০% কম
   REF_LABEL: { none: 'কোন সূত্র/সুপারিশ নেই', junior: 'জুনিয়র সদস্য ছিলাম', general: 'সাধারণ সদস্য ছিলাম', expat: 'প্রবাসী সদস্য ছিলাম', donor: 'দাতা সদস্য ছিলাম' },
   MAX_PHOTO_BYTES: 8 * 1024 * 1024,
@@ -57,7 +57,7 @@ var APPLY_HEADERS = [
   'শিক্ষাগত যোগ্যতা', 'পেশা', 'ধর্ম', 'এনআইডি', 'জন্মনিবন্ধন সনদ নম্বর', 'ফোন', 'ওয়াটসঅ্যাপ', 'ইমেইল',
   'স্থায়ী: বিভাগ', 'স্থায়ী: জেলা', 'স্থায়ী: উপজেলা/সিটি', 'স্থায়ী: থানা', 'স্থায়ী: ইউনিয়ন/পৌরসভা', 'স্থায়ী: ওয়ার্ড',
   'স্থায়ী: পোস্ট অফিস', 'স্থায়ী: গ্রাম', 'স্থায়ী: পাড়া',
-  'বর্তমান ঠিকানা', 'বর্তমান বসবাসরত দেশের নাম', 'পিডিএফ লিংক', 'অবস্থা', 'সূত্র/সুপারিশ', 'ছবি', 'ছবির লিংক', 'সূত্র/সুপারিশ প্রমাণক', 'অনুমোদনকারী', 'যাচাই কোড'
+  'বর্তমান ঠিকানা', 'বর্তমান বসবাসরত দেশের নাম', 'পিডিএফ লিংক', 'অবস্থা', 'সূত্র/সুপারিশ', 'ছবি', 'ছবির লিংক', 'সূত্র/সুপারিশ প্রমাণক', 'অনুমোদনকারী', 'যাচাই কোড', 'দাতার ধরণ'
 ];
 var FEEDBACK_HEADERS = ['সময়', 'নাম', 'যোগাযোগ', 'মতামত'];
 
@@ -499,15 +499,20 @@ function submit_(d) {
   var type = String(d.memberType || '');
   if (!CONFIG.FOLDERS[type]) return { ok: false, error: 'invalid member type' };
 
-  var required = ['nameBn', 'nameEn', 'education', 'profession', 'country'];
+  var isDonor = type === 'donor';        // দাতা ফরম: অনুমতি ছাড়া; বাধ্যতামূলক শুধু নাম (বাংলা), পিতা, পেশা, ফোন, বর্তমান ঠিকানা
+  var required = isDonor ? ['nameBn', 'father', 'profession', 'phone'] : ['nameBn', 'nameEn', 'education', 'profession', 'country'];
   for (var i = 0; i < required.length; i++) {
     if (!String(d[required[i]] || '').trim()) return { ok: false, error: 'missing ' + required[i] };
   }
   if (!BN_NAME_RE.test(String(d.nameBn))) return { ok: false, error: 'nameBn must be bengali' };
-  if (!EN_NAME_RE.test(String(d.nameEn))) return { ok: false, error: 'nameEn must be english' };
+  if ((!isDonor || String(d.nameEn || '').trim()) && !EN_NAME_RE.test(String(d.nameEn))) return { ok: false, error: 'nameEn must be english' };
   if (d.email && !/^[\x21-\x7E]+$/.test(String(d.email))) return { ok: false, error: 'email must be english' };
   var p = d.perm || {};
-  if (!p.div || !p.dist || !p.upa || !p.thana || !p.po || !p.village) return { ok: false, error: 'missing address' };
+  if (isDonor) {
+    if (!String(d.currentText || '').trim() || /^স্থায়ী ঠিকানার অনুরূপ/.test(String(d.currentText))) return { ok: false, error: 'missing address' };
+    var dk = String(d.donorKind || '');
+    if (dk !== 'noagaon' && dk !== 'other') return { ok: false, error: 'missing donorKind' };
+  } else if (!p.div || !p.dist || !p.upa || !p.thana || !p.po || !p.village) return { ok: false, error: 'missing address' };
 
   // এনআইডি/জন্মনিবন্ধন: সাধারণ = এনআইডি আবশ্যক; জুনিয়র = দুটির একটি আবশ্যক; অন্যরা ঐচ্ছিক
   var nid = String(d.nid || '').trim(), reg = String(d.birthReg || '').trim();
@@ -525,15 +530,24 @@ function submit_(d) {
   var fee = Math.round(CONFIG.FEES[type] * (ref === 'none' ? 1 : 1 - CONFIG.REF_DISCOUNT));
 
   var accessId = String(d.accessId || '');
-  if (!/^[0-9a-f]{32}$/.test(accessId)) return { ok: false, error: 'permission' };
+  if (!isDonor && !/^[0-9a-f]{32}$/.test(accessId)) return { ok: false, error: 'permission' };
+  if (isDonor) {       // অনুমতি নেই — তাই দাতা ফরমে ফোনভিত্তিক ও দৈনিক সীমা (স্প্যাম ঠেকাতে)
+    var dph = String(d.phone || '').replace(/[^0-9+]/g, ''), dc = CacheService.getScriptCache();
+    var kp = 'dn_p_' + dph, ka = 'dn_all', np_ = Number(dc.get(kp) || 0), na_ = Number(dc.get(ka) || 0);
+    if (np_ >= 3 || na_ >= 60) return { ok: false, error: 'limit' };
+    dc.put(kp, String(np_ + 1), 21600); dc.put(ka, String(na_ + 1), 21600);
+  }
 
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
     // অনুমতি: অনুমোদিত, মেয়াদের মধ্যে ও অব্যবহৃত হতে হবে
-    var psh = sheet_(CONFIG.PERMIT_TAB, PERMIT_HEADERS);
-    var preq = findReq_(psh, accessId);
-    if (!preq || effectiveStatus_(preq.rec) !== ST.APPROVED) return { ok: false, error: 'permission' };
+    var psh = null, preq = { rec: {} };
+    if (!isDonor) {
+      psh = sheet_(CONFIG.PERMIT_TAB, PERMIT_HEADERS);
+      preq = findReq_(psh, accessId);
+      if (!preq || effectiveStatus_(preq.rec) !== ST.APPROVED) return { ok: false, error: 'permission' };
+    }
 
     // পিতা/মাতা/জন্ম তারিখ: ডাটাবেইজে থাকলে সেখান থেকে (ব্যবহারকারী দেখে না), না থাকলে ফরমে লেখা মান
     var dbr = Number(preq.rec['ডাটাবেইজ সারি']) > 0 ? dbRecord_(Number(preq.rec['ডাটাবেইজ সারি'])) : null;
@@ -543,11 +557,13 @@ function submit_(d) {
     d.dob = (dbr && dbr.dob) || String(d.dob || '').trim();
     d.gender = (dbr && dbr.gender) || String(d.gender || '').trim();
     d.religion = (dbr && dbr.religion) || String(d.religion || '').trim();
-    if (!d.gender) return { ok: false, error: 'missing gender' };
-    if (!d.religion) return { ok: false, error: 'missing religion' };
+    if (!isDonor) {
+      if (!d.gender) return { ok: false, error: 'missing gender' };
+      if (!d.religion) return { ok: false, error: 'missing religion' };
+      if (!d.mother) return { ok: false, error: 'missing mother' };
+      if (!d.dob) return { ok: false, error: 'missing dob' };
+    }
     if (!d.father) return { ok: false, error: 'missing father' };
-    if (!d.mother) return { ok: false, error: 'missing mother' };
-    if (!d.dob) return { ok: false, error: 'missing dob' };
 
     var sh = sheet_(CONFIG.APPLY_TAB, APPLY_HEADERS);
 
@@ -576,10 +592,10 @@ function submit_(d) {
 
     // ক্রমিক ফরম নম্বর: STS-২০২৬-০০০১ (বছর অনুযায়ী নতুন করে শুরু)
     var props = PropertiesService.getScriptProperties();
-    var key = 'seq_' + t.year;
+    var key = (isDonor ? 'seqd_' : 'seq_') + t.year;      // দাতা ফরমের নম্বর আলাদা ধারা
     var seq = Number(props.getProperty(key) || 0) + 1;
     props.setProperty(key, String(seq));
-    var formNo = 'STS-' + t.year + '-' + ('0000' + seq).slice(-4);
+    var formNo = (isDonor ? 'STD-' : 'STS-') + t.year + '-' + ('0000' + seq).slice(-4);
 
     var vcode = 'v' + Utilities.getUuid().replace(/-/g, '').slice(0, 9);      // ফরম ও আইডি কার্ডের কিউআর-এর গোপন যাচাই-কোড (প্রতি আবেদনে আলাদা)
     var cur = d.addrSame ? 'স্থায়ী ঠিকানার অনুরূপ' : safe_(d.currentText, 500);
@@ -593,11 +609,13 @@ function submit_(d) {
       'স্থায়ী: বিভাগ': safe_(p.div, 40), 'স্থায়ী: জেলা': safe_(p.dist, 40), 'স্থায়ী: উপজেলা/সিটি': safe_(p.upa, 60), 'স্থায়ী: থানা': safe_(p.thana, 60),
       'স্থায়ী: ইউনিয়ন/পৌরসভা': safe_(p.union, 80), 'স্থায়ী: ওয়ার্ড': safe_(p.ward, 40),
       'স্থায়ী: পোস্ট অফিস': safe_(p.po, 80), 'স্থায়ী: গ্রাম': safe_(p.village, 80), 'স্থায়ী: পাড়া': safe_(p.para, 80),
-      'বর্তমান ঠিকানা': cur, 'বর্তমান বসবাসরত দেশের নাম': safe_(d.country, 60), 'পিডিএফ লিংক': '', 'অবস্থা': 'পিডিএফ অপেক্ষমাণ', 'যাচাই কোড': vcode, 'সূত্র/সুপারিশ': CONFIG.REF_LABEL[ref], 'সূত্র/সুপারিশ প্রমাণক': ref === 'none' ? '' : proof, 'অনুমোদনকারী': preq.rec['অনুমোদনকারী'], 'ছবি': '', 'ছবির লিংক': ''
+      'বর্তমান ঠিকানা': cur, 'বর্তমান বসবাসরত দেশের নাম': safe_(d.country, 60), 'পিডিএফ লিংক': '', 'অবস্থা': 'পিডিএফ অপেক্ষমাণ', 'যাচাই কোড': vcode, 'দাতার ধরণ': isDonor ? (d.donorKind === 'noagaon' ? 'নোয়াগাঁও গ্রামের' : 'অন্য গ্রাম/মহল্লা/এলাকার') : '', 'সূত্র/সুপারিশ': CONFIG.REF_LABEL[ref], 'সূত্র/সুপারিশ প্রমাণক': ref === 'none' ? '' : proof, 'অনুমোদনকারী': preq.rec['অনুমোদনকারী'], 'ছবি': '', 'ছবির লিংক': ''
     };
     var row = appendByHeader_(sh, rec);
-    psh.getRange(preq.row, colOf_(psh, 'অবস্থা')).setValue(ST.USED);
-    psh.getRange(preq.row, colOf_(psh, 'ফরম নম্বর')).setValue(formNo);
+    if (!isDonor) {
+      psh.getRange(preq.row, colOf_(psh, 'অবস্থা')).setValue(ST.USED);
+      psh.getRange(preq.row, colOf_(psh, 'ফরম নম্বর')).setValue(formNo);
+    }
 
     // একবার-ব্যবহারযোগ্য টোকেন: শুধু এই আবেদনকারীই পিডিএফ আপলোড করতে পারবে
     var token = Utilities.getUuid();

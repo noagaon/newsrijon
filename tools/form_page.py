@@ -1,8 +1,9 @@
+import re
 # -*- coding: utf-8 -*-
 """১২. সদস্য আবেদন পেইজ (ওয়েব ফরমসহ)"""
 from site_lib import *
 
-FEES = [('সাধারণ সদস্য', '১,০০০'), ('প্রবাসী সদস্য', '১,২০০'), ('দাতা সদস্য', '২,০০০'), ('জুনিয়র সদস্য', '১০০')]
+FEES = [('সাধারণ সদস্য', '১,০০০'), ('প্রবাসী সদস্য', '১,২০০'), ('দাতা সদস্য', '১,১০০'), ('জুনিয়র সদস্য', '১০০')]
 
 EDUCATION = ['প্রথম', 'দ্বিতীয়', 'তৃতীয়', 'চতুর্থ', 'পঞ্চম', 'পিইসি', 'ষষ্ঠ', 'সপ্তম', 'অষ্টম', 'জেএসসি', 'নবম', 'এসএসসি',
              'একাদশ', 'এইচএসসি', 'ডিপ্লোমা', 'ডিগ্রি পাস', 'অনার্স', 'মাস্টার্স']
@@ -237,8 +238,50 @@ def membership_body(donor=False):
     permit = permit.replace('@@PERMIT_OPTS@@', pop)
     form = form.replace('@@TYPE_OPTS@@', to)
     if donor:
-        return '<div id="formArea">' + permit + form + '</div>'
+        return '<div id="formArea">' + donor_form(permit, form) + '</div>'
+
     return intro + '<div id="formArea">' + permit + form + '</div>'
+
+
+REQ = re.compile(r' ?<span class="req"[^>]*>\*</span>')
+
+
+def donor_form(permit, form):
+    """দাতা নিবন্ধন ফরম: অনুমতি নেই, সূত্র/সুপারিশ নেই, বর্তমান ঠিকানা আগে, শুধু ৫টি বাধ্যতামূলক (লাল *)"""
+    permit = permit.replace('<section class="permit"', '<section class="permit" hidden', 1)   # JS-এর জন্য DOM থাকে, কিন্তু দেখা যায় না
+    f = form
+    f = f.replace('<div class="pill">সদস্য নিবন্ধন ফরম</div>', '<div class="pill">দাতা নিবন্ধন ফরম</div>', 1)
+    f = f.replace('<form id="applyForm"', '<form id="applyForm" data-donor="1"', 1)
+    # সদস্য ধরণ লুকানো (দাতা), তার জায়গায় "ধরণ" ড্রপডাউন; সূত্র/সুপারিশ লুকানো
+    f = re.sub(r'<div class="field"><label for="memberType">.*?</select></div>',
+               '<div class="field"><label for="donorKind">ধরণ</label><select id="donorKind" name="donorKind">'
+               '<option value="noagaon">নোয়াগাঁও গ্রামের</option><option value="other">অন্য গ্রাম/মহল্লা/এলাকার</option></select>'
+               '<div hidden><select id="memberType" name="memberType"><option value="donor" selected>দাতা সদস্য</option></select></div></div>', f, count=1, flags=re.S)
+    f = re.sub(r'<div class="field"><label for="reference">.*?</select></div>',
+               '<div hidden><select id="reference" name="reference"><option value="none" selected>কোন সূত্র/সুপারিশ নেই</option></select></div>', f, count=1, flags=re.S)
+    f = f.replace('<div class="field" id="refProofWrap" hidden>', '<div class="field" id="refProofWrap" hidden style="display:none">', 1)
+    # নম্বর বাদ, তারকা বাদ
+    f = re.sub(r'(<label[^>]*>)[০-৯]+। ', r'\1', f)
+    f = REQ.sub('', f)
+    # বর্তমান ঠিকানা আগে (সবসময় দৃশ্যমান), তারপর স্থায়ী ঠিকানা (ঐচ্ছিক)
+    i = f.index('<h3 class="addr-title">'); j = f.index('<div class="row-2" id="countryRow">')
+    cur = REQ.sub('', addr_block('cur', 'বর্তমান ঠিকানা'))
+    perm = REQ.sub('', addr_block('perm', 'স্থায়ী ঠিকানা'))
+    forgn = f[f.index('<div id="curForeign" hidden>'):f.index('<div class="radio-row" id="curRadios"')]
+    mid = ('<h3 class="addr-title">বর্তমান ঠিকানা <span class="req">*</span></h3>\n' + forgn +
+           '<div id="curWrap">' + cur + '</div>\n'
+           '<h3 class="addr-title">স্থায়ী ঠিকানা</h3>\n'
+           '<div class="radio-row" id="curRadios" role="radiogroup" aria-label="স্থায়ী ঠিকানা">'
+           '<label class="radio"><input type="radio" name="addrSame" value="same" checked> স্থায়ী ঠিকানা বর্তমান ঠিকানার অনুরূপ</label>'
+           '<label class="radio"><input type="radio" name="addrSame" value="diff"> স্থায়ী ঠিকানা ভিন্ন</label></div>\n'
+           '<div id="permWrap" hidden>' + perm + '</div>\n\n  ')
+    f = f[:i] + mid + f[j:]
+    for fid in ('nameBn', 'father', 'profession', 'phone'):
+        f = re.sub(r'(<label for="%s">[^<]*)(</label>)' % fid, r'\1 <span class="req">*</span>\2', f, count=1)
+    f = f.replace('অনুমতি পাওয়ার পর “জমা দিন” বাটন চালু হবে।', 'শুধু লাল * চিহ্নিত ঘরগুলো পূরণ করা আবশ্যক।')
+    f = f.replace('জমা দিন</button>', 'জমা দিন</button>', 1)
+    f = f.replace('এই মর্মে', 'এই মর্মে', 1)
+    return permit + f
 
 
 FORM_SCRIPTS = '''<script src="../config.js"></script>
