@@ -244,7 +244,7 @@ def build_pages():
                     + '<div class="info-grid">' + ''.join(info_card(i, t, d, '', why_label='বিবরণ', how_label='') .replace('<p><strong>:</strong> </p>', '') .replace('</div></article>', '<p class="btn-row"><a class="btn btn-primary" href="../%s">ফরমটি খুলুন</a></p></div></article>' % u) for i, t, d, u in FORMS) + '</div>')
         elif slug == 'donors':
             body = (p('সংগঠনের কার্যক্রমকে এগিয়ে নিতে যাঁরা স্বেচ্ছায় আর্থিক বা অন্য কোনোভাবে পাশে দাঁড়াতে চান, তাঁদের জন্য এই দাতা গোষ্ঠী। নিচের ফরম পূরণ করে দাতা তালিকায় যুক্ত হোন, আর তার নিচে বর্তমান দাতাদের তালিকা দেখুন।')
-                    + '<div class="tabs-links"><a href="#join">দাতা তালিকায় যুক্ত হোন</a><a href="#list">দাতা তালিকা</a></div>'
+                    + '<div class="tabs-links"><a href="#join">দাতা তালিকায় যুক্ত হতে ফরম পূরণ করুন</a><a href="#list">দাতা তালিকা</a></div>'
                     + '<h2 class="sub-title" id="join">দাতা তালিকায় যুক্ত হোন</h2>'
                     + '<h3>দাতা সদস্যপদের আবেদন ফি</h3><div class="fees">%s</div>' % ''.join('<div class="fee"><span>%s</span><strong>%s টাকা</strong></div>' % (esc(a), esc(b)) for a, b in FEES if a == 'দাতা সদস্য')
                     + membership_body(donor=True)
