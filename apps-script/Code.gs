@@ -18,6 +18,7 @@
 var CONFIG = {
   SHEET_ID: '1uEdRCRK61ZWU7If9S-YSXMErZdBXpxQfnocQQtNR9PU',
   APPLY_TAB: 'আবেদন',
+  DONOR_TAB: 'দাতা আবেদন',      // দাতা নিবন্ধন ফরমের আলাদা ট্যাব
   FEEDBACK_TAB: 'মতামত',
   TZ: 'Asia/Dhaka',
   FOLDERS: {
@@ -243,7 +244,7 @@ function normName_(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
 
 function dbSheet_() {
   var ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
-  var skip = [CONFIG.APPLY_TAB, CONFIG.PERMIT_TAB, CONFIG.FEEDBACK_TAB];
+  var skip = [CONFIG.APPLY_TAB, CONFIG.DONOR_TAB, CONFIG.PERMIT_TAB, CONFIG.FEEDBACK_TAB];
   var list = CONFIG.DB_TAB ? [ss.getSheetByName(CONFIG.DB_TAB)] : ss.getSheets().filter(function (s) { return skip.indexOf(s.getName()) < 0; });
   for (var i = 0; i < list.length; i++) {
     var sh = list[i]; if (!sh) continue;
@@ -565,7 +566,7 @@ function submit_(d) {
     }
     if (!d.father) return { ok: false, error: 'missing father' };
 
-    var sh = sheet_(CONFIG.APPLY_TAB, APPLY_HEADERS);
+    var sh = sheet_(isDonor ? CONFIG.DONOR_TAB : CONFIG.APPLY_TAB, APPLY_HEADERS);
 
     // একই এনআইডি/জন্মনিবন্ধন নম্বরে দ্বিতীয় আবেদন নয় (বাতিল করা সারি বাদে)
     var last = sh.getLastRow();
@@ -655,7 +656,7 @@ function savePdf_(req) {
   if (bytes.length < 1000 || bytes.length > CONFIG.MAX_PDF_BYTES) return { ok: false, error: 'bad size' };
   if (String.fromCharCode(bytes[0] & 255, bytes[1] & 255, bytes[2] & 255, bytes[3] & 255) !== '%PDF') return { ok: false, error: 'not pdf' };
 
-  var sh = sheet_(CONFIG.APPLY_TAB, APPLY_HEADERS);
+  var sh = sheet_(a.type === 'donor' ? CONFIG.DONOR_TAB : CONFIG.APPLY_TAB, APPLY_HEADERS);
   try {
     var file = DriveApp.getFolderById(CONFIG.FOLDERS[a.type])
       .createFile(Utilities.newBlob(bytes, 'application/pdf', req.formNo + '_' + safeName_(req.nameEn) + '.pdf'));
@@ -680,7 +681,7 @@ function savePhoto_(req) {
   if (bytes.length < 200 || bytes.length > CONFIG.MAX_PHOTO_BYTES) return { ok: false, error: 'bad size' };
   if ((bytes[0] & 255) !== 0xFF || (bytes[1] & 255) !== 0xD8) return { ok: false, error: 'not jpeg' };
 
-  var sh = sheet_(CONFIG.APPLY_TAB, APPLY_HEADERS);
+  var sh = sheet_(a.type === 'donor' ? CONFIG.DONOR_TAB : CONFIG.APPLY_TAB, APPLY_HEADERS);
   try {
     var file = DriveApp.getFolderById(CONFIG.FOLDERS[a.type])
       .createFile(Utilities.newBlob(bytes, 'image/jpeg', req.formNo + '_' + safeName_(req.nameEn) + '.jpg'));
