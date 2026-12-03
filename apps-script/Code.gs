@@ -18,7 +18,8 @@
 var CONFIG = {
   SHEET_ID: '1uEdRCRK61ZWU7If9S-YSXMErZdBXpxQfnocQQtNR9PU',
   APPLY_TAB: 'আবেদন',
-  DONOR_TAB: 'দাতা আবেদন',      // দাতা নিবন্ধন ফরমের আলাদা ট্যাব
+  DONOR_TAB: 'প্রাথমিক দাতা আবেদন ফরম',      // দাতা নিবন্ধন ফরমের সব আবেদন (সব তথ্যসহ)
+  DONOR_MEMBERS_TAB: 'দাতা সদস্য তালিকা',    // অনুমোদিত আবেদনগুলো (সব তথ্য ও অনুমোদনকারীসহ)
   FEEDBACK_TAB: 'মতামত',
   TZ: 'Asia/Dhaka',
   FOLDERS: {
@@ -101,6 +102,7 @@ function json_(obj) {
 function sheet_(name, headers) {
   var ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
   var sh = ss.getSheetByName(name);
+  if (!sh && name === CONFIG.DONOR_TAB && ss.getSheetByName('দাতা আবেদন')) { sh = ss.getSheetByName('দাতা আবেদন'); sh.setName(name); }      // আগের নাম থাকলে নাম বদলে নেয়
   if (!sh) sh = ss.insertSheet(name);
   if (sh.getLastRow() === 0) {
     sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold').setBackground('#0b3d24').setFontColor('#ffffff');
@@ -246,7 +248,7 @@ function normName_(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
 
 function dbSheet_() {
   var ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
-  var skip = [CONFIG.APPLY_TAB, CONFIG.DONOR_TAB, CONFIG.PERMIT_TAB, CONFIG.FEEDBACK_TAB];
+  var skip = [CONFIG.APPLY_TAB, CONFIG.DONOR_TAB, CONFIG.DONOR_MEMBERS_TAB, 'দাতা আবেদন', CONFIG.PERMIT_TAB, CONFIG.FEEDBACK_TAB];
   var list = CONFIG.DB_TAB ? [ss.getSheetByName(CONFIG.DB_TAB)] : ss.getSheets().filter(function (s) { return skip.indexOf(s.getName()) < 0; });
   for (var i = 0; i < list.length; i++) {
     var sh = list[i]; if (!sh) continue;
@@ -702,6 +704,12 @@ function decideDonor_(q) {
               sh.getRange(row, cSt).setValue('বাতিল');
               good = true; msg = '✖ আবেদন বাতিল করা হয়েছে — ' + esc_(nm) + '।';
             }
+            if (verdict === 'approve') {      // অনুমোদিত আবেদন সব তথ্যসহ "দাতা সদস্য তালিকা" ট্যাবে কপি হয় (মূল ট্যাবেও থাকে)
+              var msh = sheet_(CONFIG.DONOR_MEMBERS_TAB, APPLY_HEADERS), n = sh.getLastColumn(), dest = msh.getLastRow() + 1;
+              if (msh.getLastColumn() < n) msh.insertColumnsAfter(msh.getLastColumn(), n - msh.getLastColumn());
+              sh.getRange(row, 1, 1, n).copyTo(msh.getRange(dest, 1, 1, n));
+              msh.setRowHeight(dest, 100);
+            }
             try { CacheService.getScriptCache().remove('donor_list'); } catch (e2) {}
           }
         }
@@ -715,13 +723,13 @@ function decideDonor_(q) {
 function donorList_() {
   var cache = CacheService.getScriptCache(), hit = cache.get('donor_list');
   if (hit) return JSON.parse(hit);
-  var ss = SpreadsheetApp.openById(CONFIG.SHEET_ID), sh = ss.getSheetByName(CONFIG.DONOR_TAB), items = [];
+  var ss = SpreadsheetApp.openById(CONFIG.SHEET_ID), sh = ss.getSheetByName(CONFIG.DONOR_MEMBERS_TAB), items = [];
   if (sh && sh.getLastRow() > 1) {
     var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
     var vals = sh.getRange(2, 1, sh.getLastRow() - 1, head.length).getDisplayValues();
     var cS = head.indexOf('অনুমোদনের অবস্থা'), cN = head.indexOf('নাম (বাংলা)'), cNo = head.indexOf('সদস্য নম্বর'), cD = head.indexOf('তালিকাভুক্তির তারিখ'), cK = head.indexOf('দাতার ধরণ');
     vals.forEach(function (r) {
-      if (r[cS] === 'অনুমোদিত' && r[cNo]) items.push({ no: r[cNo], name: normName_(r[cN]), date: r[cD], kind: r[cK] });
+      if (r[cNo] && r[cS] === 'অনুমোদিত') items.push({ no: r[cNo], name: normName_(r[cN]), date: r[cD], kind: r[cK] });
     });
     items.sort(function (a, b) { return a.no < b.no ? -1 : a.no > b.no ? 1 : 0; });
   }

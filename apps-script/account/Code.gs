@@ -429,7 +429,7 @@ function verifyMember_(r) {
   var f = String(r.f || '').trim().slice(0, 20), k = String(r.k || '').trim().toLowerCase().slice(0, 16);
   if (/^\d{4}-\d+$/.test(f)) f = 'STS-' + f;      // ছোট লিংকে 'STS-' বাদ থাকে
   if (!f || k.length < 7) return { ok: false, error: 'invalid' };
-  var t = readSheet_(CONFIG.MAIN_SHEET_ID, /^STS\/D-/.test(f) ? 'দাতা আবেদন' : CONFIG.APPLY_TAB), a = null;      // দাতার ফরম আলাদা ট্যাবে
+  var t = readSheet_(CONFIG.MAIN_SHEET_ID, /^STS\/D-/.test(f) ? 'প্রাথমিক দাতা আবেদন ফরম' : CONFIG.APPLY_TAB), a = null;      // দাতার ফরম আলাদা ট্যাবে
   for (var i = t.rows.length - 1; i >= 0; i--) if (cell_(t, t.rows[i], 'ফরম নম্বর') === f) { a = { t: t, row: t.rows[i] }; break; }
   var code = a ? cell_(a.t, a.row, 'যাচাই কোড').trim().toLowerCase() : '';
   if (!a || !code || code.indexOf(k) !== 0) return { ok: false, error: 'invalid' };      // ছোট লিংকে কোডের প্রথম ৭ অক্ষরই থাকে
