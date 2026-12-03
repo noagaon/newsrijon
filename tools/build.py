@@ -249,8 +249,8 @@ def build_pages():
                     + '<h3>দাতা সদস্যপদের আবেদন ফি</h3><div class="fees">%s</div>' % ''.join('<div class="fee"><span>%s</span><strong>%s টাকা</strong></div>' % (esc(a), esc(b)) for a, b in FEES if a == 'দাতা সদস্য')
                     + membership_body(donor=True)
                     + '<h2 class="sub-title" id="list">দাতা তালিকা</h2>'
-                    + table(pc.MEMBER_HEADS, pc.member_rows('donor')))
-            extra = FORM_SCRIPTS + '<script src="../config.js"></script><script src="../assets/js/member-photos.js" defer></script>'
+                    + '<div id="donorList"><p class="empty">তালিকা লোড হচ্ছে…</p></div>')
+            extra = FORM_SCRIPTS + '<script src="../assets/js/donor-list.js" defer></script>'
         elif slug == 'feedback':
             body = pc.BODY[slug]
             extra = '<script src="../config.js"></script>\n<script src="../assets/js/feedback.js" defer></script>'

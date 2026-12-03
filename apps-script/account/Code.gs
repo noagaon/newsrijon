@@ -439,6 +439,9 @@ function verifyMember_(r) {
     out.kind = 'member'; out.no = ro[1]; out.date = ro[2]; out.type = ro[3] || out.type; out.name = ro[0] || out.name; out.status = 'সক্রিয়';
     try { var id = publicPhotoId_(ro[1]); if (id) { var b = DriveApp.getFileById(id).getThumbnail(); if (b) out.photo = 'data:' + (b.getContentType() || 'image/jpeg') + ';base64,' + Utilities.base64Encode(b.getBytes()); } } catch (e) {}
   }
+  var das = cell_(a.t, a.row, 'অনুমোদনের অবস্থা');      // দাতা আবেদন ট্যাব
+  if (das === 'অনুমোদিত') { out.kind = 'member'; out.no = no; out.date = cell_(a.t, a.row, 'তালিকাভুক্তির তারিখ'); out.status = 'অনুমোদিত দাতা সদস্য'; }
+  else if (das === 'বাতিল') out.status = 'বাতিল';
   if (ov) out.status = ov;      // ঐচ্ছিক কলাম "সদস্যপদের অবস্থা": স্থগিত / বাতিল ইত্যাদি লিখলে সেটাই দেখায়
   return out;
 }

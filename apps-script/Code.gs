@@ -44,6 +44,7 @@ var CONFIG = {
   APPROVERS: ['srijonshil2011@gmail.com', 'noagaon161271@gmail.com'],
   SITE_URL: 'https://srijonshil2011.com',      // ইমেইলের অনুমোদন-লিংক ওয়েবসাইটের পেইজে যায় (গুগল-অ্যাকাউন্ট ঝামেলা এড়াতে)
   WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbzTWo1I6LaAeZos36cV8hz2d1YrePtvtdgpfjtkYEhZgkrgEB33i07LHnPonAgwSLM9ew/exec',
+  DONOR_VALID_DAYS: 7,             // দাতা আবেদনের অনুমোদন/বাতিল লিংক এত দিন কার্যকর থাকে (বদলাতে এই সংখ্যা বদলান)
   PERMIT_VALID_HOURS: 24,          // অনুরোধের পর এত ঘণ্টার মধ্যে অনুমোদন ও জমা দিতে হবে
   PERMIT_MAX_PER_PHONE: 15,        // এক ফোনে ২৪ ঘণ্টায় সর্বোচ্চ অনুরোধ (একই ফোন থেকে একাধিক আবেদন চলে)
   PERMIT_MAX_PER_DAY: 40           // দিনে মোট অনুরোধ (ইমেইল কোটা বাঁচাতে)
@@ -58,7 +59,7 @@ var APPLY_HEADERS = [
   'শিক্ষাগত যোগ্যতা', 'পেশা', 'ধর্ম', 'এনআইডি', 'জন্মনিবন্ধন সনদ নম্বর', 'ফোন', 'ওয়াটসঅ্যাপ', 'ইমেইল',
   'স্থায়ী: বিভাগ', 'স্থায়ী: জেলা', 'স্থায়ী: উপজেলা/সিটি', 'স্থায়ী: থানা', 'স্থায়ী: ইউনিয়ন/পৌরসভা', 'স্থায়ী: ওয়ার্ড',
   'স্থায়ী: পোস্ট অফিস', 'স্থায়ী: গ্রাম', 'স্থায়ী: পাড়া',
-  'বর্তমান ঠিকানা', 'বর্তমান বসবাসরত দেশের নাম', 'পিডিএফ লিংক', 'অবস্থা', 'সূত্র/সুপারিশ', 'ছবি', 'ছবির লিংক', 'সূত্র/সুপারিশ প্রমাণক', 'অনুমোদনকারী', 'যাচাই কোড', 'দাতার ধরণ'
+  'বর্তমান ঠিকানা', 'বর্তমান বসবাসরত দেশের নাম', 'পিডিএফ লিংক', 'অবস্থা', 'সূত্র/সুপারিশ', 'ছবি', 'ছবির লিংক', 'সূত্র/সুপারিশ প্রমাণক', 'অনুমোদনকারী', 'যাচাই কোড', 'দাতার ধরণ', 'অনুমোদনের অবস্থা', 'তালিকাভুক্তির তারিখ', 'অনুমোদন আইডি'
 ];
 var FEEDBACK_HEADERS = ['সময়', 'নাম', 'যোগাযোগ', 'মতামত'];
 
@@ -79,6 +80,7 @@ function doPost(e) {
       case 'access_request': return json_(requestAccess_(req));
       case 'access_status':  return json_(accessStatus_(req));
       case 'decide':         return json_(decideCore_(req));
+      case 'donors':         return json_(donorList_());
       case 'submit':   return json_(submit_(req.data || {}));
       case 'pdf':      return json_(savePdf_(req));
       case 'photo':    return json_(savePhoto_(req));
@@ -456,6 +458,7 @@ function decidePage_(q) {
 
 // সিদ্ধান্তের মূল কাজ (ইমেইল-লিংক পেইজ ও সরাসরি লিংক দুটোই এটি ব্যবহার করে)
 function decideCore_(q) {
+  if (String(q.t || '') === 'd') return decideDonor_(q);
   var rid = String(q.rid || ''), verdict = String(q.v || ''), idx = Number(q.u);
   var msg, good = false;
   try {
@@ -535,7 +538,7 @@ function submit_(d) {
   if (isDonor) {       // অনুমতি নেই — তাই দাতা ফরমে ফোনভিত্তিক ও দৈনিক সীমা (স্প্যাম ঠেকাতে)
     var dph = String(d.phone || '').replace(/[^0-9+]/g, ''), dc = CacheService.getScriptCache();
     var kp = 'dn_p_' + dph, ka = 'dn_all', np_ = Number(dc.get(kp) || 0), na_ = Number(dc.get(ka) || 0);
-    if (np_ >= 3 || na_ >= 60) return { ok: false, error: 'limit' };
+    if (np_ >= 3 || na_ >= 30) return { ok: false, error: 'limit' };
     dc.put(kp, String(np_ + 1), 21600); dc.put(ka, String(na_ + 1), 21600);
   }
 
@@ -600,6 +603,7 @@ function submit_(d) {
     var formNo = isDonor ? 'STS/D-' + ('00000' + seq).slice(-5) : 'STS-' + t.year + '-' + ('0000' + seq).slice(-4);
 
     var vcode = 'v' + Utilities.getUuid().replace(/-/g, '').slice(0, 9);      // ফরম ও আইডি কার্ডের কিউআর-এর গোপন যাচাই-কোড (প্রতি আবেদনে আলাদা)
+    var did = isDonor ? Utilities.getUuid().replace(/-/g, '') : '';
     var cur = d.addrSame ? 'স্থায়ী ঠিকানার অনুরূপ' : safe_(d.currentText, 500);
     var rec = {
       'ফরম নম্বর': formNo, 'জমার সময়': t.sheet, 'সদস্য ধরণ': CONFIG.TYPE_LABEL[type], 'নিবন্ধন ফি (টাকা)': fee, 'সদস্য নম্বর': '',
@@ -611,12 +615,17 @@ function submit_(d) {
       'স্থায়ী: বিভাগ': safe_(p.div, 40), 'স্থায়ী: জেলা': safe_(p.dist, 40), 'স্থায়ী: উপজেলা/সিটি': safe_(p.upa, 60), 'স্থায়ী: থানা': safe_(p.thana, 60),
       'স্থায়ী: ইউনিয়ন/পৌরসভা': safe_(p.union, 80), 'স্থায়ী: ওয়ার্ড': safe_(p.ward, 40),
       'স্থায়ী: পোস্ট অফিস': safe_(p.po, 80), 'স্থায়ী: গ্রাম': safe_(p.village, 80), 'স্থায়ী: পাড়া': safe_(p.para, 80),
-      'বর্তমান ঠিকানা': cur, 'বর্তমান বসবাসরত দেশের নাম': safe_(d.country, 60), 'পিডিএফ লিংক': '', 'অবস্থা': 'পিডিএফ অপেক্ষমাণ', 'যাচাই কোড': vcode, 'দাতার ধরণ': isDonor ? (d.donorKind === 'noagaon' ? 'নোয়াগাঁও গ্রামের' : 'অন্য গ্রাম/মহল্লা/এলাকার') : '', 'সূত্র/সুপারিশ': CONFIG.REF_LABEL[ref], 'সূত্র/সুপারিশ প্রমাণক': ref === 'none' ? '' : proof, 'অনুমোদনকারী': preq.rec['অনুমোদনকারী'], 'ছবি': '', 'ছবির লিংক': ''
+      'বর্তমান ঠিকানা': cur, 'বর্তমান বসবাসরত দেশের নাম': safe_(d.country, 60), 'পিডিএফ লিংক': '', 'অবস্থা': 'পিডিএফ অপেক্ষমাণ', 'যাচাই কোড': vcode, 'দাতার ধরণ': isDonor ? (d.donorKind === 'noagaon' ? 'নোয়াগাঁও গ্রামের' : 'অন্য গ্রাম/মহল্লা/এলাকার') : '', 'সূত্র/সুপারিশ': CONFIG.REF_LABEL[ref], 'সূত্র/সুপারিশ প্রমাণক': ref === 'none' ? '' : proof, 'অনুমোদনকারী': preq.rec['অনুমোদনকারী'], 'ছবি': '', 'ছবির লিংক': '',
+      'অনুমোদনের অবস্থা': isDonor ? 'অনুমোদনের অপেক্ষায়' : '', 'অনুমোদন আইডি': isDonor ? did : ''
     };
     var row = appendByHeader_(sh, rec);
     if (!isDonor) {
       psh.getRange(preq.row, colOf_(psh, 'অবস্থা')).setValue(ST.USED);
       psh.getRange(preq.row, colOf_(psh, 'ফরম নম্বর')).setValue(formNo);
+    }
+
+    if (isDonor) {      // ফরম জমা হওয়ামাত্র অনুমোদনকারীদের মেইল (মেইল না গেলেও আবেদন জমা থাকে)
+      try { mailDonorApprovers_(did, formNo, rec, fee, t.sheet); } catch (me) { console.error('donor mail failed', me && me.message); }
     }
 
     // একবার-ব্যবহারযোগ্য টোকেন: শুধু এই আবেদনকারীই পিডিএফ আপলোড করতে পারবে
@@ -627,6 +636,98 @@ function submit_(d) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// ---------------------------------------------------------------- দাতা আবেদনের অনুমোদন
+function mailDonorApprovers_(did, formNo, rec, fee, tsStr) {
+  var name = rec['নাম (বাংলা)'];
+  CONFIG.APPROVERS.forEach(function (email, idx) {
+    try {
+      var base = CONFIG.SITE_URL + '/pages/decide.html?t=d&rid=' + did + '&u=' + idx + '&v=';
+      var ok = base + 'approve&sig=' + sign_(did, 'approve', idx), no = base + 'reject&sig=' + sign_(did, 'reject', idx);
+      var btn = 'display:inline-block;color:#fff;padding:14px 26px;border-radius:10px;text-decoration:none;font-weight:bold;font-size:16px;margin:6px 8px 6px 0;';
+      var row = function (k, v) { return v ? '<p style="margin:0 0 4px"><b>' + k + ':</b> ' + esc_(v) + '</p>' : ''; };
+      var html = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;color:#111;max-width:520px">' +
+        '<h2 style="color:#8a6d00;margin:0 0 10px">দাতা তালিকায় যুক্ত হওয়ার আবেদন</h2>' +
+        row('ফরম নম্বর', formNo) + row('নাম', name) + row('পিতার নাম', rec['পিতার নাম']) + row('ধরণ', rec['দাতার ধরণ']) +
+        row('পেশা', rec['পেশা']) + row('ফোন', String(rec['ফোন']).replace(/^'/, '')) + row('বর্তমান ঠিকানা', rec['বর্তমান ঠিকানা']) +
+        row('ফি', fee + ' টাকা') + '<p style="margin:0 0 16px"><b>সময়:</b> ' + esc_(tsStr) + '</p>' +
+        '<a href="' + ok + '" style="' + btn + 'background:#157347">✔ অনুমোদন করুন</a>' +
+        '<a href="' + no + '" style="' + btn + 'background:#c0392b">✖ বাতিল করুন</a>' +
+        '<p style="color:#555;font-size:13px;margin-top:16px">যিনি আগে সিদ্ধান্ত নেবেন সেটাই কার্যকর হবে। অনুমোদন করলে স্বয়ংক্রিয়ভাবে দাতা তালিকায় নাম, তালিকাভুক্তির তারিখ ও সদস্য নম্বর বসবে। লিংক ' +
+        CONFIG.DONOR_VALID_DAYS + ' দিন কার্যকর থাকবে। এই লিংক অন্য কাউকে পাঠাবেন না।</p></div>';
+      MailApp.sendEmail({
+        to: email, subject: 'দাতা আবেদন: ' + name + ' — ' + formNo, htmlBody: html,
+        body: 'দাতা আবেদন — ' + name + ' (' + formNo + ')\nঅনুমোদন: ' + ok + '\nবাতিল: ' + no, name: 'সৃজনশীল তরুণ সংঘ ওয়েবসাইট'
+      });
+    } catch (err) { console.error('donor mail failed for ' + email + ': ' + (err && err.message)); }
+  });
+}
+
+function decideDonor_(q) {
+  var did = String(q.rid || ''), verdict = String(q.v || ''), idx = Number(q.u), msg, good = false;
+  try {
+    if (!/^[0-9a-f]{32}$/.test(did) || (verdict !== 'approve' && verdict !== 'reject') || !(idx >= 0 && idx < CONFIG.APPROVERS.length) ||
+        String(q.sig || '') !== sign_(did, verdict, idx)) {
+      msg = 'লিংকটি সঠিক নয়।';
+    } else {
+      var lock = LockService.getScriptLock();
+      lock.waitLock(30000);
+      try {
+        var sh = sheet_(CONFIG.DONOR_TAB, APPLY_HEADERS);
+        var last = sh.getLastRow(), cId = colOf_(sh, 'অনুমোদন আইডি'), row = 0;
+        if (last > 1) { var ids = sh.getRange(2, cId, last - 1, 1).getValues(); for (var i = ids.length - 1; i >= 0; i--) if (String(ids[i][0]) === did) { row = i + 2; break; } }
+        if (!row) msg = 'আবেদনটি পাওয়া যায়নি।';
+        else {
+          var cSt = colOf_(sh, 'অনুমোদনের অবস্থা'), st = String(sh.getRange(row, cSt).getValue()), nm = String(sh.getRange(row, colOf_(sh, 'নাম (বাংলা)')).getValue());
+          var sub = sh.getRange(row, colOf_(sh, 'জমার সময়')).getValue();      // তারিখ বা লেখা, দুটোই parseTs_ বোঝে
+          if (st !== 'অনুমোদনের অপেক্ষায়') {
+            var who = String(sh.getRange(row, colOf_(sh, 'অনুমোদনকারী')).getValue());
+            msg = 'এই আবেদনে ইতোমধ্যে সিদ্ধান্ত নেওয়া হয়েছে: ' + st + (who ? ' (' + who + ')' : '') + '।';
+          } else if (parseTs_(sub) && Date.now() - parseTs_(sub) > CONFIG.DONOR_VALID_DAYS * 86400000) {
+            msg = 'এই লিংকের মেয়াদ শেষ হয়ে গেছে (' + CONFIG.DONOR_VALID_DAYS + ' দিন)। শিট থেকে হাতে সিদ্ধান্ত দিন।';
+          } else {
+            var now = nowInfo_();
+            sh.getRange(row, colOf_(sh, 'অনুমোদনকারী')).setValue(CONFIG.APPROVERS[idx]);
+            if (verdict === 'approve') {
+              var props = PropertiesService.getScriptProperties(), yy = now.year.slice(-2), key = 'dm_seq_' + yy;
+              var seq = Number(props.getProperty(key) || 0) + 1;
+              props.setProperty(key, String(seq));
+              var no = 'STS/DM/' + yy + '-' + ('0000' + seq).slice(-4);       // অনুমোদনের ক্রমে: যার আবেদন আগে অনুমোদন হবে তার নম্বর আগে
+              sh.getRange(row, colOf_(sh, 'সদস্য নম্বর')).setNumberFormat('@').setValue(no);
+              sh.getRange(row, colOf_(sh, 'তালিকাভুক্তির তারিখ')).setNumberFormat('@').setValue(now.sheet.substring(0, 10));
+              sh.getRange(row, cSt).setValue('অনুমোদিত');
+              good = true; msg = '✔ অনুমোদন দেওয়া হয়েছে — ' + esc_(nm) + '। সদস্য নম্বর: ' + no;
+            } else {
+              sh.getRange(row, cSt).setValue('বাতিল');
+              good = true; msg = '✖ আবেদন বাতিল করা হয়েছে — ' + esc_(nm) + '।';
+            }
+            try { CacheService.getScriptCache().remove('donor_list'); } catch (e2) {}
+          }
+        }
+      } finally { lock.releaseLock(); }
+    }
+  } catch (err) { console.error(err && err.stack || err); msg = 'সমস্যা হয়েছে, আবার চেষ্টা করুন।'; }
+  return { ok: true, good: good, msg: msg };
+}
+
+// ওয়েবসাইটের দাতা তালিকা: শুধু অনুমোদিতদের নাম, সদস্য নম্বর ও তালিকাভুক্তির তারিখ (ফোন/ঠিকানা কখনো যায় না)
+function donorList_() {
+  var cache = CacheService.getScriptCache(), hit = cache.get('donor_list');
+  if (hit) return JSON.parse(hit);
+  var ss = SpreadsheetApp.openById(CONFIG.SHEET_ID), sh = ss.getSheetByName(CONFIG.DONOR_TAB), items = [];
+  if (sh && sh.getLastRow() > 1) {
+    var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+    var vals = sh.getRange(2, 1, sh.getLastRow() - 1, head.length).getDisplayValues();
+    var cS = head.indexOf('অনুমোদনের অবস্থা'), cN = head.indexOf('নাম (বাংলা)'), cNo = head.indexOf('সদস্য নম্বর'), cD = head.indexOf('তালিকাভুক্তির তারিখ'), cK = head.indexOf('দাতার ধরণ');
+    vals.forEach(function (r) {
+      if (r[cS] === 'অনুমোদিত' && r[cNo]) items.push({ no: r[cNo], name: normName_(r[cN]), date: r[cD], kind: r[cK] });
+    });
+    items.sort(function (a, b) { return a.no < b.no ? -1 : a.no > b.no ? 1 : 0; });
+  }
+  var out = { ok: true, items: items };
+  cache.put('donor_list', JSON.stringify(out), 300);
+  return out;
 }
 
 // ---------------------------------------------------------------- ২) পিডিএফ ও ছবি সংরক্ষণ
