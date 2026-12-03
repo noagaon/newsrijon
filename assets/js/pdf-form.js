@@ -10,7 +10,7 @@
   var FONT = '"Noto Sans Bengali","Hind Siliguri","Kalpurush","Nikosh","SolaimanLipi","Siyam Rupali","Vrinda",sans-serif';
   var INK = '#7030a0';              // আবেদনকারীর ইনপুট করা তথ্য: বেগুনি (ফন্ট স্টাইল আগের মতোই)
   var LABEL = '#000';               // ১–১৬ নং ক্ষেত্রের মূল লেখা ও ডটেড লাইন: কালো
-  var NAVY = '#002060', RED = '#ff0000', SIGN = '#1f3864';
+  var NAVY = '#002060', RED = '#ff0000', SIGN = '#1f3864', YFILL = '#fff2cc';
   var FIXF = '"Noto Serif Bengali","Noto Sans Bengali","Hind Siliguri","Kalpurush","Nikosh","SolaimanLipi","Siyam Rupali","Vrinda",serif';   // স্থায়ী লেখার ফন্ট
   var VALF = '"Atma","Noto Sans Bengali","Hind Siliguri","Kalpurush","Nikosh","SolaimanLipi","Siyam Rupali","Vrinda",sans-serif';          // পূরণ করা তথ্যের ফন্ট
 
@@ -226,7 +226,7 @@
     ctx.fillText(label, lx, ly);
     var lend = lx + ctx.measureText(label).width + 4;     // ঘর লেখার উপর না পড়ে
     if (lend > bx) { bw -= lend - bx; bx = lend; }
-    ctx.fillStyle = '#fff2cc';
+    ctx.fillStyle = YFILL;
     ctx.fillRect(bx, by, bw, bh);
     ctx.strokeStyle = '#000'; ctx.lineWidth = 0.6;
     ctx.strokeRect(bx, by, bw, bh);
@@ -256,9 +256,11 @@
   function draw(canvas, d, logo, photo) {
     var ctx = canvas.getContext('2d');
     ctx.setTransform(SCALE * K, 0, 0, SCALE * K, 0, 0);   // এখন থেকে সব মাপ pt
+    var DN = d.memberType === 'donor';                    // দাতা নিবন্ধন ফরমের আলাদা নকশা
+    LABEL = DN ? NAVY : '#000'; RED = DN ? '#731a36' : '#ff0000'; SIGN = DN ? '#781049' : '#1f3864'; G = DN ? '#d54773' : '#38761d'; YFILL = DN ? '#dae3fa' : '#fff2cc';
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, PW, PH);                           // বর্ডারের বাইরের অংশ সবসময় সাদা
-    ctx.fillStyle = ({ general: '#d3eac8', expat: '#cde1f7', junior: '#e3d2f1', donor: '#ffeeaa' }[d.memberType]) || '#fff';   // বর্ডারের ভেতরে হালকা রং: সাধারণ সবুজ, প্রবাসী নীল, জুনিয়র বেগুনি, দাতা হলুদ
+    ctx.fillStyle = DN ? '#ffff9b' : ({ general: '#d3eac8', expat: '#cde1f7', junior: '#e3d2f1', donor: '#ffeeaa' }[d.memberType]) || '#fff';   // বর্ডারের ভেতরে হালকা রং: সাধারণ সবুজ, প্রবাসী নীল, জুনিয়র বেগুনি, দাতা হলুদ
     ctx.fillRect(14.8, 14.8, PW - 29.6, PH - 29.6);
     ctx.textBaseline = 'alphabetic';
     ctx.textAlign = 'left';
@@ -280,6 +282,7 @@
     }
 
     var CX = 297.5;
+    if (!DN) {
     // হেডার
     ctx.textAlign = 'center';
     ctx.fillStyle = '#000';
@@ -363,11 +366,66 @@
       ctx.fillStyle = '#000'; ctx.font = font(600, 8.4); ctx.textAlign = 'right';
       ctx.fillText('২০% ছাড়', 573, 328.2); ctx.textAlign = 'left';
     }
+    } else {
+    // ===== দাতা নিবন্ধন ফরমের হেডার (নমুনা পিডিএফ অনুযায়ী) =====
+    ctx.textAlign = 'center'; ctx.fillStyle = '#000';
+    ctx.font = font(500, 12.4);
+    ctx.fillText('বিসমিল্লাহির রাহমানির রাহীম', CX, 32);
+    ctx.fillStyle = '#ffc000';
+    roundRect(ctx, 207, 44, 179, 31, 15.5); ctx.fill();
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.fillStyle = '#000'; ctx.font = font(700, 19);
+    ctx.fillText('দাতা নিবন্ধন ফরম', CX, 65.5);
+    ctx.textAlign = 'left';
+    var dTitle = 'সৃজনশীল তরুণ সংঘ';
+    var dts = fitFont(ctx, dTitle, 700, 62, 314, 30);
+    ctx.font = font(700, dts);
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowOffsetX = 1.6; ctx.shadowOffsetY = 1.6; ctx.shadowBlur = 2;
+    ctx.fillStyle = '#952398';
+    ctx.fillText(dTitle, 35, 124);
+    ctx.restore();
+    ctx.fillStyle = '#000';
+    var dEn = 'SRIJONSHIL TARUN SANGHA', dEs = 28;
+    ctx.font = 'bold ' + dEs + 'px "Times New Roman", Times, Georgia, serif';
+    dEs = dEs * 302 / ctx.measureText(dEn).width;
+    ctx.font = 'bold ' + dEs + 'px "Times New Roman", Times, Georgia, serif';
+    var dEnW = ctx.measureText(dEn).width;
+    ctx.fillText(dEn, 43, 161);
+    ctx.fillRect(43, 164, dEnW, 1.4);
+    var dAddr = 'নোয়াগাঁও, টুকের বাজার, ৩৯ নং ওয়ার্ড, সিলেট সিটি কর্পোরেশন, সিলেট।';
+    ctx.font = font(700, 12);
+    ctx.font = font(700, 12 * 300 / ctx.measureText(dAddr).width);
+    ctx.fillText(dAddr, 43, 181);
+    var dSl = 'সামাজিক উন্নয়ন ও ন্যায়বিচার, তারুণ্যের অঙ্গীকার';
+    ctx.font = font(700, 13.4);
+    ctx.fillStyle = '#00ff00';
+    ctx.fillRect(43, 192.5, ctx.measureText(dSl).width + 3, 15);
+    ctx.fillStyle = '#000';
+    ctx.fillText(dSl, 44.5, 204);
+    if (logo) { var dlh = 106, dlw = dlh * logo.width / logo.height; ctx.drawImage(logo, 414 - dlw / 2, 96, dlw, dlh); }
+    ctx.save();
+    roundRect(ctx, 474.5, 96, 88, 106, 8);
+    ctx.fillStyle = '#f9d5e9'; ctx.fill(); ctx.clip();
+    if (photo) drawCover(ctx, photo, 474.5, 96, 88, 106);
+    ctx.restore();
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 1.2;
+    roundRect(ctx, 474.5, 96, 88, 106, 8); ctx.stroke();
+    if (d.vcode && d.formNo && window.SrijonQR) {
+      window.SrijonQR.draw(ctx, window.SrijonQR.verifyUrl(d.formNo, d.vcode), 45, 213.5, 66, d._qlogo, 1 / (SCALE * K), 'H', 1);
+    }
+    yBox(ctx, 118, 240, 'ফরম নম্বর:', 167, 226, 136, 18, d.formNo);
+    yBox(ctx, 338, 240, 'ধরণ:', 361, 226, 201, 18, 'দাতা সদস্য', 13.4, 500);
+    yBox(ctx, 118, 263, 'সদস্য নম্বর:', 167, 249, 136, 18, d.memberNo || '');
+    yBox(ctx, 338, 263, 'নিবন্ধন ফি:', 383, 249, 179, 18, d.feeText || '');
+    ctx.strokeStyle = '#e32d91'; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(23, 294); ctx.lineTo(572, 294); ctx.stroke();
+    }
     // মূল ফিল্ড (বাম কলাম x=25, ডান কলাম x=304.5, তৃতীয় কলাম x=455)
     var L = 25, LE = 288, RX = 304.5, R = 568, T3 = 455;
     var junior = d.memberType === 'junior';
     var p = d.perm || {}, c = d.cur || p;
-    var y = 338, P1 = 20.4, P2 = 16.6;
+    var y = DN ? 316 : 338, P1 = 20.4, P2 = 16.6;
 
     fld(ctx, L, y, '১। নাম (বাংলায়) এনআইডি অনুযায়ী:', d.nameBn, R + 1); y += P1;
     fld(ctx, 39, y, 'নাম (ইংরেজিতে) এনআইডি অনুযায়ী:', d.nameEn, R + 1); y += P1;
@@ -447,21 +505,23 @@
     } else fld(ctx, L, y, cLabel, cVal, R);
 
     // অঙ্গীকারনামা: বাঁয়ে আড়াআড়ি (নিচ থেকে উপরে পড়া) লেখার পাশের ঘর, ডানে সবুজ লেখা (নমুনা পিডিএফ অনুযায়ী)
+    ctx.save(); if (DN) ctx.translate(0, -24);          // দাতা ফরমে অঙ্গীকারনামা উপরে উঠে বড় ঘর
     ctx.strokeStyle = '#000'; ctx.lineWidth = 0.9;
-    ctx.strokeRect(21, 627, 553, 104);
-    ctx.fillStyle = '#f8cbad';
-    roundRect(ctx, 30, 633, 24, 92, 8);
+    ctx.strokeRect(21, 627, 553, DN ? 124 : 104);
+    ctx.fillStyle = DN ? '#eaabeb' : '#f8cbad';
+    roundRect(ctx, 30, 633, 24, DN ? 108 : 92, 8);
     ctx.fill();
     ctx.strokeStyle = '#000'; ctx.lineWidth = 1.1; ctx.stroke();
-    ctx.save(); ctx.translate(42.6, 679); ctx.rotate(-Math.PI / 2);
+    ctx.save(); ctx.translate(42.6, DN ? 687 : 679); ctx.rotate(-Math.PI / 2);
     ctx.fillStyle = '#000'; ctx.textAlign = 'center';
     var vs = 17; ctx.font = font(700, vs);
-    while (ctx.measureText('অঙ্গীকারনামা').width > 82 && vs > 9) { vs -= 0.3; ctx.font = font(700, vs); }
+    while (ctx.measureText('অঙ্গীকারনামা').width > (DN ? 98 : 82) && vs > 9) { vs -= 0.3; ctx.font = font(700, vs); }
     ctx.fillText('অঙ্গীকারনামা', 0, 5.2);
     ctx.restore(); ctx.textAlign = 'left';
 
     var CM7 = 7 / 2.54 * 72;                        // ৭ সে.মি. ফাঁকা (হাতে নাম লেখার জায়গা)
     var body = 'এই মর্মে স্বেচ্ছায় ও স্বজ্ঞানে স্বীকার করছি যে, আমার দেওয়া উপরোল্লিখিত তথ্যসমূহ সত্য ও নির্ভুল। আমি অঙ্গীকার করছি যে, আমি "সৃজনশীল তরুণ সংঘ" -এর গঠনতন্ত্র ও কার্যকরী কমিটির সকল সিদ্ধান্ত মেনে চলবো, সংগঠন ও গঠনতন্ত্র বহির্ভূত কোন কাজ করবো না। গঠনতন্ত্র ও সংগঠন বিরোধী কোন কাজে লিপ্ত থাকলে বা প্রমাণিত হলে কর্তৃপক্ষ আমার বিরুদ্ধে যে ব্যবস্থা গ্রহণ করবেন তা মেনে নিতে বাধ্য থাকবো, এতে আমার কোন আপত্তি থাকবে না।';
+    if (DN) body = body.replace('-এর গঠনতন্ত্র', '-এর একজন দাতা হিসেবে গঠনতন্ত্র');
     var words = body.split(/\s+/);
     var psize = 12.4, lay;
     for (;;) {                                       // ৪ লাইনে না ধরলে লেখা একটু ছোট করে
@@ -472,7 +532,7 @@
     ctx.font = font(500, psize);
     ctx.fillStyle = G;
     lay.lines.forEach(function (ln, i) {
-      var by = 640 + i * 16.5, cx = 64, last = i === lay.lines.length - 1;
+      var by = 640 + i * (DN ? 19.5 : 16.5), cx = 64, last = i === lay.lines.length - 1;
       var ww = 0, nsp = 0;
       ln.forEach(function (it, j) { if (it.t) { ww += it.w; if (j > 0 && ln[j - 1].t) nsp++; } });
       var gapTot = ln.some(function (it) { return it.gap; }) ? CM7 + 10 : 0;
@@ -485,10 +545,12 @@
     });
     ctx.fillStyle = G;
     ctx.font = font(500, 12.4);
-    ctx.textAlign = 'right'; ctx.fillText('আবেদনকারীর স্বাক্ষর–', 373, 716); ctx.textAlign = 'left';      // ডটেডের উপর থেকে সরে বাঁয়ে
-    dotted(ctx, 378, 546, 727, G);
+    ctx.textAlign = 'right'; ctx.fillText('আবেদনকারীর স্বাক্ষর–', 373, DN ? 730 : 716); ctx.textAlign = 'left';      // ডটেডের উপর থেকে সরে বাঁয়ে
+    dotted(ctx, 378, 546, DN ? 741 : 727, G);
+    ctx.restore();
 
     // সবুজ ঘর: একপাশে যাচাই-কিউআর (আগের মাপেই, ৬৪ পয়েন্ট), অন্যপাশে সদস্য ধরণ (সাধারণ/প্রবাসী…)
+    if (!DN) {
     var BX = 207, BY = 205, BW = 181, BH = 68;
     // রং: সাধারণ সবুজ, প্রবাসী নীল, জুনিয়র বেগুনি, দাতা হলুদ
     var TC = { general: ['#2e7031', '#fff'], expat: ['#1f4e9c', '#fff'], junior: ['#6a1b9a', '#fff'], donor: ['#ffc000', '#3b2a00'] }[d.memberType] || ['#2e7031', '#fff'];
@@ -511,27 +573,28 @@
       ctx.fillText(st, BX + 68 + (BW - 68) / 2, BY + BH / 2 + sz * 0.33);
       ctx.textAlign = 'left';
     }
+    }
 
-    // সদস্যপদ লাভের তারিখ (বাদামী কিনারার ঘর), সাধারণ সম্পাদক ও সভাপতি
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(231.5, 744, 130, 60);
-    ctx.strokeStyle = '#843c0c'; ctx.lineWidth = 1.4;
-    ctx.strokeRect(231.5, 744, 130, 60);
-    dotted(ctx, 238, 354, 779, '#000');
+    // সদস্যপদ (দাতার ক্ষেত্রে তালিকাভুক্তি) লাভের তারিখের ঘর, সাধারণ সম্পাদক ও সভাপতি
+    var DX = DN ? 222 : 231.5, DY = DN ? 736 : 744, DW = DN ? 146 : 130, DH = DN ? 57 : 60;
+    if (!DN) { ctx.fillStyle = '#fff'; ctx.fillRect(DX, DY, DW, DH); }
+    ctx.strokeStyle = DN ? '#641866' : '#843c0c'; ctx.lineWidth = 1.4;
+    ctx.strokeRect(DX, DY, DW, DH);
+    dotted(ctx, DX + 6.5, DX + DW - 8, DN ? 764 : 779, '#000');
     ctx.fillStyle = '#000';
     ctx.font = font(500, 13.4);
     ctx.textAlign = 'center';
-    ctx.fillText('সদস্যপদ লাভের তারিখ', CX, 792);
-    dotted(ctx, 42, 191, 792, '#000');
-    dotted(ctx, 420, 569, 792, '#000');
+    ctx.fillText(DN ? 'তালিকাভুক্তি লাভের তারিখ' : 'সদস্যপদ লাভের তারিখ', CX, DN ? 781 : 792);
+    dotted(ctx, 42, 191, DN ? 799 : 792, '#000');
+    dotted(ctx, 420, 569, DN ? 799 : 792, '#000');
     ctx.fillStyle = SIGN;
-    ctx.fillText('সাধারণ সম্পাদক', 116.5, 809);
-    ctx.fillText('সভাপতি', 494.5, 809);
+    ctx.fillText('সাধারণ সম্পাদক', 116.5, DN ? 814 : 809);
+    ctx.fillText('সভাপতি', 494.5, DN ? 814 : 809);
 
     // ফুটার: ডাউনলোডের সময় (মধ্যখানে, ইংরেজি হরফে)
     ctx.fillStyle = '#000';
     ctx.font = font(500, 9.6);
-    ctx.fillText('ডাউনলোডের সময়: ' + (d.timestampEn || d.timestampBn || ''), CX, 820.4);
+    ctx.fillText('ডাউনলোডের সময়: ' + (d.timestampEn || d.timestampBn || ''), CX, DN ? 806 : 820.4);
     ctx.textAlign = 'left';
   }
 
