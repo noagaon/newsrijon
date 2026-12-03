@@ -366,6 +366,44 @@
   });
   pName.addEventListener('blur', function () { setTimeout(hideSug, 150); });
 
+  // দাতা ফরম: "নোয়াগাঁও গ্রামের" বাছাই করলে নামের ঘরে ডাটাবেইজ থেকে সাজেশন আসে; "অন্য গ্রাম/মহল্লা/এলাকার" হলে নিজে লিখতে হয়
+  if (DONOR) (function () {
+    var nb = $('nameBn'), kind = $('donorKind'), box = document.createElement('div'), seq = 0, tm = null;
+    box.className = 'sug'; box.hidden = true; nb.parentNode.classList.add('sug-wrap'); nb.parentNode.appendChild(box);
+    nb.setAttribute('autocomplete', 'off');
+    function hide() { box.hidden = true; box.innerHTML = ''; }
+    nb.addEventListener('input', function () {
+      clearTimeout(tm);
+      var q = nb.value.trim();
+      if (kind.value !== 'noagaon' || !q) { hide(); return; }
+      tm = setTimeout(function () {
+        var my = ++seq;
+        post({ action: 'suggest', q: q }).then(function (r) {
+          if (my !== seq || !r || !r.ok || !r.items || !r.items.length) { if (my === seq) hide(); return; }
+          box.innerHTML = '';
+          r.items.forEach(function (it) {
+            var b = document.createElement('button'); b.type = 'button'; b.textContent = it.n;
+            b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+            b.addEventListener('click', function () {
+              nb.value = it.n; hide();
+              post({ action: 'pick', k: it.k }).then(function (pr) {
+                if (pr && pr.ok) {
+                  if (pr.father && !val('father')) $('father').value = pr.father;
+                  if (pr.gender && $('gender') && !val('gender')) $('gender').value = pr.gender;
+                }
+              }).catch(function () {});
+              $('father').focus();
+            });
+            box.appendChild(b);
+          });
+          box.hidden = false;
+        }).catch(function () { if (my === seq) hide(); });
+      }, 220);
+    });
+    nb.addEventListener('blur', function () { setTimeout(hide, 150); });
+    kind.addEventListener('change', hide);
+  })();
+
   // ---------- অনুমতির তথ্য মূল ফরমে বসানো; ব্যবহারকারী কেবল "তথ্য বসানো হয়েছে" দেখে ----------
   function maskField(id, canUnlock) {
     var el = $(id); if (!el || el.parentNode.classList.contains('mask-box')) return;
