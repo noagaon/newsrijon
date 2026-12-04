@@ -103,7 +103,7 @@ function amountOnly_(v) { return enDigits_(String(v || '')).replace(/[,\s]/g, ''
 function requestAccess_(r) {
   if (r.website) return { ok: false, error: 'rejected' };
   var d = r.data || {};
-  var name = safe_(d.name, 100), kind = safe_(d.kind, 40), method = safe_(d.method, 40), memberNo = safe_(d.memberNo, 30), amount = amountOnly_(d.amount);
+  var name = safe_(d.name, 100), kind = safe_(d.kind, 100), method = safe_(d.method, 40), memberNo = safe_(d.memberNo, 30), amount = amountOnly_(d.amount);
   if (name.length < 2) return { ok: false, error: 'missing name' };
   if (!kind) return { ok: false, error: 'missing kind' };
   if (!/^\d{1,9}$/.test(amount)) return { ok: false, error: 'invalid amount' };
@@ -217,7 +217,7 @@ function authorized_(r, d) {
   var st = effective_(f.rec);
   if (st !== ST.APPROVED) return { ok: false, error: st === ST.USED ? 'used' : st === ST.EXPIRED ? 'expired' : 'permission' };
   var q = f.rec;
-  if (safe_(d.name, 100) !== String(q['নাম']) || safe_(d.kind, 40) !== String(q['চাঁদার ধরণ']) || safe_(d.method, 40) !== String(q['মাধ্যম']) ||
+  if (safe_(d.name, 100) !== String(q['নাম']) || safe_(d.kind, 100) !== String(q['চাঁদার ধরণ']) || safe_(d.method, 40) !== String(q['মাধ্যম']) ||
       amountOnly_(d.amount) !== String(q['পরিমাণ']) || safe_(d.memberNo, 30) !== String(q['সদস্য নম্বর'])) return { ok: false, error: 'changed' };
   return { ok: true, approver: String(q['অনুমোদনকারী']), row: f.row };
 }
@@ -274,7 +274,7 @@ function save_(r) {
     var rec = {
       'রসিদ নম্বর': "'" + no, 'সংরক্ষণের সময়': "'" + Utilities.formatDate(new Date(), 'Asia/Dhaka', 'yyyy-MM-dd HH:mm:ss'),
       'তারিখ': "'" + date, 'সদস্য ধরণ': type, 'সদস্য নম্বর': safe_(d.memberNo, 30), 'প্রদানকারীর নাম': name,
-      'চাঁদার ধরণ': safe_(d.kind, 40), 'পরিমাণ (অঙ্কে)': Number(amount), 'পরিমাণ (কথায়)': safe_(d.words, 120),
+      'চাঁদার ধরণ': safe_(d.kind, 100), 'পরিমাণ (অঙ্কে)': Number(amount), 'পরিমাণ (কথায়)': safe_(d.words, 120),
       'প্রদানের মাধ্যম': safe_(d.method, 40), 'অনুমোদনকারী': auth.approver || '', 'আদায়কারী': safe_(d.collector, 40)
     };
     sh.appendRow(head.map(function (h) { return rec.hasOwnProperty(h) ? rec[h] : ''; }));

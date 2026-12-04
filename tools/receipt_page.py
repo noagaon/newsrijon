@@ -62,6 +62,7 @@ def body():
             + '<div class="field span2 sug-wrap"><label for="rName">চাঁদা প্রদানকারীর নাম</label><input id="rName" type="text" autocomplete="off" placeholder="লিখতে শুরু করুন, তালিকা থেকে বাছাই করতে পারবেন"><div class="sug" id="rSug" role="listbox" hidden></div></div>'
             + '<div class="field span2 sug-wrap"><label for="rMemNo">সদস্য নম্বর</label><input id="rMemNo" type="text" autocomplete="off" placeholder="প্রথমে সদস্য ধরণ বাছাই করুন"><div class="sug" id="rSugNo" role="listbox" hidden></div></div>'
             + sel('rKind', 'চাঁদার ধরণ', KINDS)
+            + '<div class="field" id="rSubW" hidden><label for="rSub" id="rSubL">বাছাই করুন</label><select id="rSub"></select></div>'
             + '<div class="field" id="rKindOtherW" hidden><label for="rKindOther">অন্যান্য চাঁদা — কী চাঁদা?</label><input id="rKindOther" type="text" maxlength="40" autocomplete="off"></div>'
             + inp('rAmount', 'চাঁদার পরিমাণ (অঙ্কে)', 'text', 'যেমন: 300', extra=' inputmode="numeric"')
             + inp('rWords', 'চাঁদার পরিমাণ (কথায়)', 'text', 'অঙ্ক লিখলে নিজে বসবে', extra=' readonly')

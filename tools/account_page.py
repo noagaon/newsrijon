@@ -80,6 +80,16 @@ def _base():
   </div>
 
   <section data-tab="profile">
+    <div class="form-card" id="credBox">
+      <h2>ইউজারনেম ও পাসওয়ার্ড</h2>
+      <p class="status error" id="credWarn" hidden>আপনার পাসওয়ার্ড এখনো প্রাথমিক পাসওয়ার্ড। নিরাপত্তার জন্য এখনই নতুন পাসওয়ার্ড দিন।</p>
+      <p class="muted">বর্তমান ইউজারনেম: <strong id="credUser"></strong></p>
+      <div class="field"><label for="cCur">বর্তমান পাসওয়ার্ড *</label><input id="cCur" type="password" autocomplete="current-password" maxlength="100"></div>
+      <div class="field"><label for="cUser">নতুন ইউজারনেম <small class="muted">(না বদলাতে চাইলে ফাঁকা রাখুন; ইংরেজি ছোট হরফ/সংখ্যা)</small></label><input id="cUser" autocomplete="off" maxlength="30"></div>
+      <div class="field"><label for="cPw">নতুন পাসওয়ার্ড <small class="muted">(কমপক্ষে ৮ অক্ষর; না বদলাতে চাইলে ফাঁকা রাখুন)</small></label><input id="cPw" type="password" autocomplete="new-password" maxlength="100"></div>
+      <div class="field" id="cMailW" hidden><label for="cMail">রিকভারি ইমেইল <small class="muted">(পাসওয়ার্ড ভুলে গেলে কোড এখানে যাবে)</small></label><input id="cMail" type="email" autocomplete="email" maxlength="120"></div>
+      <button class="btn btn-primary" type="button" id="cGo">সংরক্ষণ করুন</button> <span class="muted" id="cMsg" role="status"></span>
+    </div>
     <div class="form-card" id="photoBox">
       <h2>প্রোফাইল ছবি</h2>
       <div class="photo-up"><img id="aPhotoImg" alt="আপনার ছবি" width="120" height="150" hidden>

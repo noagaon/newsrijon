@@ -44,7 +44,28 @@
 
   /* ---------- চাঁদার ধরণ ও মাধ্যম (মিরর-মান) ---------- */
   var kindVal = '', methodVal = '';
-  function kindText() { var k = $('rKind').value; return k === 'অন্যান্য চাঁদা' && $('rKindOther').value.trim() ? $('rKindOther').value.trim() : k; }
+  // কিছু চাঁদার ধরণ বাছাই করলে নতুন একটি ঘর খোলে; বাছাই করা লেখা মূল অপশনের পাশে ব্র্যাকেটে বসে
+  var SUBS = {
+    'নিবন্ধন ফি': ['সাধারণ সদস্য ফি', 'প্রবাসী সদস্য ফি', 'জুনিয়র সদস্য ফি'],
+    'মিলাদ মাহফিল চাঁদা': ['মরহুম ভুলু মিয়া', 'মরহুম মখলিছুর রহমান', 'সদস্য রাজু মিয়ার আম্মা', 'আব্দুশ শহিদ সাহেবের আম্মা'],
+    'বিবাহ শুভেচ্ছা/অভিনন্দন চাঁদা': ['সভাপতি আব্দুল ওয়াদুদ']
+  };
+  function kindText() {
+    var k = $('rKind').value, sub = $('rSubW').hidden ? '' : $('rSub').value;
+    if (k === 'অন্যান্য চাঁদা' && $('rKindOther').value.trim()) return $('rKindOther').value.trim();
+    return sub ? k + ' (' + sub + ')' : k;
+  }
+  function syncSub() {
+    var k = $('rKind').value, list = SUBS[k], sel = $('rSub');
+    if (!list) { $('rSubW').hidden = true; sel.innerHTML = ''; return; }
+    if ($('rSubW').dataset.k !== k) {
+      sel.innerHTML = '<option value="">— নির্বাচন করুন —</option>' + list.map(function (x) { return '<option>' + x + '</option>'; }).join('');
+      if (list.length === 1) sel.value = list[0];
+      $('rSubW').dataset.k = k;
+    }
+    $('rSubL').textContent = k === 'নিবন্ধন ফি' ? 'কোন সদস্যের ফি?' : k === 'মিলাদ মাহফিল চাঁদা' ? 'কার জন্য মিলাদ?' : 'কার জন্য?';
+    $('rSubW').hidden = false;
+  }
   function methodText() {
     var m = $('rMethod').value;
     if (m === 'মোবাইল ব্যাংকিং এ প্রদান করুন') {
@@ -64,6 +85,7 @@
   function mirror(id, v) { Array.prototype.forEach.call(document.querySelectorAll('.mir[data-for="' + id + '"]'), function (o) { o.textContent = v; }); }
   function syncKind() {
     $('rKindOtherW').hidden = $('rKind').value !== 'অন্যান্য চাঁদা';
+    syncSub();
     kindVal = kindText(); mirror('rKind', kindVal);
   }
   function syncMethod() {
@@ -74,7 +96,7 @@
     $('rAccHint').hidden = !(mob && $('rMob').value && a.length > 0 && a.length !== 11);
     methodVal = methodText(); mirror('rMethod', methodVal);
   }
-  $('rKind').addEventListener('change', syncKind); $('rKindOther').addEventListener('input', syncKind);
+  $('rSub').addEventListener('change', syncKind); $('rKind').addEventListener('change', syncKind); $('rKindOther').addEventListener('input', syncKind);
   ['rMethod', 'rMob'].forEach(function (i) { $(i).addEventListener('change', syncMethod); });
   $('rAcc').addEventListener('input', function () { this.value = en(this.value).replace(/\D/g, '').slice(0, 11); syncMethod(); });
 
@@ -133,8 +155,8 @@
   function dirty() { if (saved) { saved = false; lastPdf = null; $('rImg').disabled = true; lock(); } }
   function lock() { approved = false; rid = ''; stopPoll(); $('rSave').disabled = true; $('rPermit').disabled = false; $('rWaBox').hidden = true; $('rPrint').disabled = true; $('rPrint').classList.remove('btn-yellow'); }
   function stopPoll() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
-  ['rDate', 'rType', 'rMemNo', 'rName', 'rKind', 'rKindOther', 'rAmount', 'rMethod', 'rMob', 'rAcc', 'rColl', 'rCollOther'].forEach(function (id) { $(id).addEventListener('input', dirty); $(id).addEventListener('change', dirty); });
-  ['rType', 'rMemNo', 'rName', 'rKind', 'rKindOther', 'rAmount', 'rMethod', 'rMob', 'rAcc'].forEach(function (id) {
+  ['rDate', 'rType', 'rMemNo', 'rName', 'rKind', 'rSub', 'rKindOther', 'rAmount', 'rMethod', 'rMob', 'rAcc', 'rColl', 'rCollOther'].forEach(function (id) { $(id).addEventListener('input', dirty); $(id).addEventListener('change', dirty); });
+  ['rType', 'rMemNo', 'rName', 'rKind', 'rSub', 'rKindOther', 'rAmount', 'rMethod', 'rMob', 'rAcc'].forEach(function (id) {
     function chg() { if (rid && !saved) { lock(); status('error', 'তথ্য বদলানো হয়েছে — আবার "অনুমতি নিন" বোতামে চাপ দিন।'); } }
     $(id).addEventListener('input', chg); $(id).addEventListener('change', chg);
   });
@@ -152,6 +174,7 @@
   function validate() {
     if (!$('rName').value.trim()) { status('error', 'চাঁদা প্রদানকারীর নাম লিখুন।'); $('rName').focus(); return false; }
     if (!$('rKind').value) { status('error', 'চাঁদার ধরণ বাছাই করুন।'); $('rKind').focus(); return false; }
+    if (!$('rSubW').hidden && !$('rSub').value) { status('error', 'চাঁদার ধরণের নিচের ঘর থেকে বাছাই করুন।'); $('rSub').focus(); return false; }
     if ($('rKind').value === 'অন্যান্য চাঁদা' && !$('rKindOther').value.trim()) { status('error', 'কী চাঁদা তা লিখুন।'); $('rKindOther').focus(); return false; }
     if (!/\d/.test($('rAmount').value)) { status('error', 'চাঁদার পরিমাণ (অঙ্কে) লিখুন।'); $('rAmount').focus(); return false; }
     if (!$('rMethod').value) { status('error', 'চাঁদা প্রদানের মাধ্যম বাছাই করুন।'); $('rMethod').focus(); return false; }

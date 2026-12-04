@@ -24,7 +24,8 @@
     too_many_otp: 'এই নম্বরে ঘণ্টায় অনেকবার OTP চাওয়া হয়েছে। পরে চেষ্টা করুন।',
     otp_wrong: 'কোড ভুল হয়েছে।', otp_expired: 'কোডের মেয়াদ শেষ বা ভুল চেষ্টা বেশি হয়েছে। নতুন কোড নিন।',
     bad_username: 'ইউজারনেম ৩–৩০ অক্ষরের, ইংরেজি ছোট হরফ/সংখ্যা/_/. দিয়ে হতে হবে।',
-    bad_password: 'পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে এবং ইউজারনেমের সমান নয়।',
+    bad_password: 'পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে; ইউজারনেমের সমান বা প্রাথমিক পাসওয়ার্ড দেওয়া যাবে না।',
+    badcurrent: 'বর্তমান পাসওয়ার্ড ভুল।', nothing: 'বদলানোর মতো কিছু দেননি।', bad_email: 'ইমেইল ঠিকানা সঠিক নয়।',
     user_taken: 'এই ইউজারনেম আগেই নেওয়া হয়েছে, অন্যটি দিন।',
     need_email: 'সঠিক ইমেইল দিন (পাসওয়ার্ড রিকভারির জন্য)।',
     badlogin: 'ইউজারনেম বা পাসওয়ার্ড ভুল।', locked: 'অনেকবার ভুল হয়েছে। ৩০ মিনিট পর আবার চেষ্টা করুন।',
@@ -143,6 +144,25 @@
   function enter(r) { token = r.token; store(token); location.href = P_ACC; }   // লগইন সফল → সদস্য অ্যাকাউন্ট পেইজ
   function api(action, extra) { var p = { action: action, token: token }; for (var k in extra) p[k] = extra[k]; return call(p).then(function (r) { if (r && r.error === 'session') { logoutLocal(); status('error', errMsg(r)); throw new Error('session'); } return r; }); }
 
+  /* ---------- ইউজারনেম/পাসওয়ার্ড বদল ---------- */
+  function credInit(r) {
+    $('credUser').textContent = r.username || ''; $('credWarn').hidden = !r.defaultPw; $('cMailW').hidden = !!r.hasMail;
+    if (r.defaultPw) { var t = document.querySelector('#aTabs [data-t="profile"]'); if (t) t.click(); }
+  }
+  $('cGo').addEventListener('click', function () {
+    var u = $('cUser').value.trim().toLowerCase(), pw = $('cPw').value, m = $('cMail').value.trim(), msg = $('cMsg');
+    if (!$('cCur').value) { msg.textContent = 'বর্তমান পাসওয়ার্ড দিন।'; return; }
+    if (!u && !pw && !m) { msg.textContent = errMsg({ error: 'nothing' }); return; }
+    msg.textContent = 'অপেক্ষা করুন…'; this.disabled = true; var btn = this;
+    api('acct_change', { current: $('cCur').value, username: u, password: pw, email: m }).then(function (r) {
+      btn.disabled = false;
+      if (!r.ok) { if (r.error === 'session') logoutLocal(); msg.textContent = errMsg(r); return; }
+      if (r.token) { token = r.token; store(token); }
+      $('credUser').textContent = r.username; $('credWarn').hidden = true; if (m) $('cMailW').hidden = true;
+      $('cCur').value = $('cUser').value = $('cPw').value = ''; msg.textContent = '✔ সংরক্ষিত হয়েছে।';
+    }).catch(function () { btn.disabled = false; msg.textContent = 'সংযোগে সমস্যা। আবার চেষ্টা করুন।'; });
+  });
+
   function loadProfile() {
     if (loaded.profile) return; loaded.profile = 1;
     api('acct_profile').then(function (r) {
@@ -153,6 +173,7 @@
         if (!g.items.length) return '';
         return '<h3>' + esc(g.title) + '</h3><div class="table-wrap"><table><tbody>' + g.items.map(function (i) { return '<tr><th scope="row">' + esc(i.k) + '</th><td>' + esc(i.v) + '</td></tr>'; }).join('') + '</tbody></table></div>';
       }).join('') + '<p class="muted">এনআইডি/জন্মনিবন্ধন নম্বরের শেষ ৪ সংখ্যা ছাড়া বাকি অংশ নিরাপত্তার জন্য ঢেকে দেখানো হয়। তথ্যে ভুল থাকলে কর্তৃপক্ষকে জানান।</p>';
+      credInit(r);
       if (window.SrijonCard) window.SrijonCard.set(r.card);
       loaded.sv = r.saved; showSaved(r.saved);
       if (r.hasSig) api('acct_sig_get').then(function (g) { if (g.ok) showSig('data:' + g.mime + ';base64,' + g.data); }).catch(function () {});
@@ -184,8 +205,21 @@
   });
   /* ---------- নিউজফিড ---------- */
   var feedLast = 0;
+  var RX = { like: '👍', love: '❤️', haha: '😂', wow: '😮', sad: '😢', angry: '😡' }, RXN = { like: 'লাইক', love: 'ভালোবাসা', haha: 'হাহা', wow: 'অবাক', sad: 'দুঃখ', angry: 'রাগ' };
+  function rxSummary(c) {
+    var tot = 0, parts = Object.keys(RX).filter(function (k) { return c && c[k]; }).sort(function (a, b) { return c[b] - c[a]; });
+    parts.forEach(function (k) { tot += c[k]; });
+    return tot ? parts.slice(0, 3).map(function (k) { return RX[k]; }).join('') + ' ' + bn(tot) : '';
+  }
+  function feedBar(p) {
+    var my = p.my, label = my ? RX[my] + ' ' + RXN[my] : '👍 লাইক';
+    return '<div class="feed-rx"><span class="rx-sum">' + rxSummary(p.reacts) + '</span><button type="button" class="rx-cm" data-fcm="' + p.id + '">💬 ' + (p.cc ? bn(p.cc) + 'টি মন্তব্য' : 'মন্তব্য') + '</button></div>' +
+      '<div class="feed-btns"><span class="rx-wrap"><button type="button" class="rx-main' + (my ? ' on' : '') + '" data-frx="' + p.id + '" data-r="' + (my ? '' : 'like') + '">' + label + '</button>' +
+      '<span class="rx-pick">' + Object.keys(RX).map(function (k) { return '<button type="button" data-frx="' + p.id + '" data-r="' + k + '" title="' + RXN[k] + '">' + RX[k] + '</button>'; }).join('') + '</span></span>' +
+      '<button type="button" data-fcm="' + p.id + '">💬 মন্তব্য করুন</button></div><div class="feed-cm" hidden></div>';
+  }
   function feedItem(p) {
-    return '<article class="feed-post" data-id="' + p.id + '"><header><strong>' + esc(p.name) + '</strong> <small>' + esc(bn(p.time)) + '</small>' + (p.mine ? ' <button type="button" class="feed-del" data-fdel="' + p.id + '">মুছুন</button>' : '') + '</header><p>' + esc(p.text).replace(/\n/g, '<br>') + '</p></article>';
+    return '<article class="feed-post" data-id="' + p.id + '" data-cc="' + (p.cc || 0) + '"><header><strong>' + esc(p.name) + '</strong> <small>' + esc(bn(p.time)) + '</small>' + (p.mine ? ' <button type="button" class="feed-del" data-fdel="' + p.id + '">মুছুন</button>' : '') + '</header><p>' + esc(p.text).replace(/\n/g, '<br>') + '</p><div class="feed-bar">' + feedBar(p) + '</div></article>';
   }
   function loadFeed(reset) {
     if (reset) { feedLast = 0; $('feedList').innerHTML = '<p>লোড হচ্ছে…</p>'; }
@@ -201,6 +235,52 @@
   $('feedGo').addEventListener('click', function () {
     var t = $('feedText').value.trim(); if (!t) { status('error', errMsg({ error: 'empty' })); return; }
     run(this, { action: 'acct_feed_post', token: token, text: t }, function () { $('feedText').value = ''; $('feedCnt').textContent = '০/১০০০'; status('info', 'পোস্ট করা হয়েছে।'); loadFeed(true); });
+  });
+  /* প্রতিক্রিয়া (ফেসবুকের মতো: লাইক ও ইমোজি, হোভার/ট্যাপে ইমোজি বাছাই) */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-frx]'); if (!b) return;
+    var post = b.closest('.feed-post'), bar = post.querySelector('.feed-bar'), react = b.dataset.r;
+    var cur = post.querySelector('.rx-main'); if (cur && cur.classList.contains('on') && b.classList.contains('rx-main')) react = '';
+    if (b.closest('.rx-pick') && cur && cur.classList.contains('on') && cur.textContent.indexOf(RX[react]) === 0) react = '';
+    post.querySelectorAll('.rx-pick').forEach(function (x) { x.classList.remove('open'); });
+    api('acct_feed_react', { id: b.dataset.frx, react: react }).then(function (r) {
+      if (!r.ok) { status('error', errMsg(r)); return; }
+      var cc = post.querySelector('.rx-cm'), n = cc ? cc.textContent.replace(/\D/g, '') : '';
+      var p = { id: b.dataset.frx, reacts: r.reacts, my: r.my, cc: 0 }, open = post.querySelector('.feed-cm') && !post.querySelector('.feed-cm').hidden, keep = post.querySelector('.feed-cm').innerHTML;
+      bar.innerHTML = feedBar(p); var cm = post.querySelector('.feed-cm'); cm.innerHTML = keep; cm.hidden = !open;
+      var cb = post.querySelector('.rx-cm'); if (cb) cb.textContent = '💬 ' + (post.dataset.cc ? bn(post.dataset.cc) + 'টি মন্তব্য' : 'মন্তব্য'); 
+    }).catch(function () {});
+  });
+  document.addEventListener('touchstart', function (e) { var w = e.target.closest('.rx-main'); if (w) { var pk = w.parentNode.querySelector('.rx-pick'); clearTimeout(w._t); w._t = setTimeout(function () { pk.classList.add('open'); w.dataset.long = '1'; }, 450); } }, { passive: true });
+  document.addEventListener('touchend', function (e) { var w = e.target.closest('.rx-main'); if (w) { clearTimeout(w._t); if (w.dataset.long) { e.preventDefault(); delete w.dataset.long; } } });
+
+  /* মন্তব্য */
+  function cmItem(c) { return '<div class="cm" data-cid="' + c.id + '"><strong>' + esc(c.name) + '</strong> <small>' + esc(bn(c.time)) + '</small>' + (c.mine ? ' <button type="button" class="feed-del" data-cdel="' + c.id + '">মুছুন</button>' : '') + '<p>' + esc(c.text).replace(/\n/g, '<br>') + '</p></div>'; }
+  function cmCount(post, n) { post.dataset.cc = n; var b = post.querySelector('.rx-cm'); if (b) b.textContent = '💬 ' + (n ? bn(n) + 'টি মন্তব্য' : 'মন্তব্য'); }
+  function cmOpen(post) {
+    var box = post.querySelector('.feed-cm');
+    if (!box.hidden) { box.hidden = true; return; }
+    box.hidden = false; box.innerHTML = '<p class="muted">লোড হচ্ছে…</p>';
+    api('acct_feed_comments', { id: post.dataset.id }).then(function (r) {
+      if (!r.ok) { box.innerHTML = '<p class="status error">মন্তব্য লোড করা যায়নি।</p>'; return; }
+      box.innerHTML = '<div class="cm-list">' + r.comments.map(cmItem).join('') + '</div><div class="cm-new"><textarea rows="2" maxlength="500" placeholder="মন্তব্য লিখুন…"></textarea><button type="button" class="btn btn-primary" data-cpost="1">পাঠান</button></div>';
+      cmCount(post, r.comments.length);
+    }).catch(function () { box.innerHTML = '<p class="status error">সংযোগে সমস্যা।</p>'; });
+  }
+  document.addEventListener('click', function (e) {
+    var c = e.target.closest('[data-fcm]'); if (c) { cmOpen(c.closest('.feed-post')); return; }
+    var g = e.target.closest('[data-cpost]'); if (g) {
+      var post = g.closest('.feed-post'), ta = post.querySelector('.cm-new textarea'), t = ta.value.trim(); if (!t) return; g.disabled = true;
+      api('acct_feed_comment', { id: post.dataset.id, text: t }).then(function (r) {
+        g.disabled = false; if (!r.ok) { status('error', errMsg(r)); return; }
+        post.querySelector('.cm-list').insertAdjacentHTML('beforeend', cmItem(r.comment)); ta.value = ''; cmCount(post, post.querySelectorAll('.cm').length);
+      }).catch(function () { g.disabled = false; });
+      return;
+    }
+    var d = e.target.closest('[data-cdel]'); if (d && confirm('মন্তব্যটি মুছে ফেলবেন?')) {
+      var post2 = d.closest('.feed-post');
+      api('acct_feed_comment_delete', { id: d.dataset.cdel }).then(function (r) { if (r.ok) { d.closest('.cm').remove(); cmCount(post2, post2.querySelectorAll('.cm').length); } else status('error', errMsg(r)); }).catch(function () {});
+    }
   });
   document.addEventListener('click', function (e) {
     var d = e.target.closest('[data-fdel]'); if (!d || !confirm('পোস্টটি মুছে ফেলবেন?')) return;

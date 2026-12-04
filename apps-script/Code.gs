@@ -17,7 +17,7 @@
 
 var CONFIG = {
   SHEET_ID: '1uEdRCRK61ZWU7If9S-YSXMErZdBXpxQfnocQQtNR9PU',
-  APPLY_TAB: 'আবেদন',
+  APPLY_TAB: 'সদস্য আবেদন',      // আগে ট্যাবের নাম "আবেদন" ছিল; পুরোনো নাম থাকলে নিজে বদলে যায়
   DONOR_TAB: 'প্রাথমিক দাতা আবেদন ফরম',      // দাতা নিবন্ধন ফরমের সব আবেদন (সব তথ্যসহ)
   DONOR_MEMBERS_TAB: 'দাতা সদস্য তালিকা',    // অনুমোদিত আবেদনগুলো (সব তথ্য ও অনুমোদনকারীসহ)
   FEEDBACK_TAB: 'মতামত',
@@ -60,7 +60,7 @@ var APPLY_HEADERS = [
   'শিক্ষাগত যোগ্যতা', 'পেশা', 'ধর্ম', 'এনআইডি', 'জন্মনিবন্ধন সনদ নম্বর', 'ফোন', 'ওয়াটসঅ্যাপ', 'ইমেইল',
   'স্থায়ী: বিভাগ', 'স্থায়ী: জেলা', 'স্থায়ী: উপজেলা/সিটি', 'স্থায়ী: থানা', 'স্থায়ী: ইউনিয়ন/পৌরসভা', 'স্থায়ী: ওয়ার্ড',
   'স্থায়ী: পোস্ট অফিস', 'স্থায়ী: গ্রাম', 'স্থায়ী: পাড়া',
-  'বর্তমান ঠিকানা', 'বর্তমান বসবাসরত দেশের নাম', 'পিডিএফ লিংক', 'অবস্থা', 'সূত্র/সুপারিশ', 'ছবি', 'ছবির লিংক', 'সূত্র/সুপারিশ প্রমাণক', 'অনুমোদনকারী', 'যাচাই কোড', 'দাতার ধরণ', 'অনুমোদনের অবস্থা', 'তালিকাভুক্তির তারিখ', 'অনুমোদন আইডি'
+  'বর্তমান ঠিকানা', 'বর্তমান বসবাসরত দেশের নাম', 'পিডিএফ লিংক', 'অবস্থা', 'সূত্র/সুপারিশ', 'ছবি', 'ছবির লিংক', 'সূত্র/সুপারিশ প্রমাণক', 'অনুমোদনকারী', 'যাচাই কোড', 'দাতার ধরণ', 'অনুমোদনের অবস্থা', 'তালিকাভুক্তির তারিখ', 'অনুমোদন আইডি', 'সদস্যপদের তারিখ', 'সদস্যপদের অবস্থা'
 ];
 var FEEDBACK_HEADERS = ['সময়', 'নাম', 'যোগাযোগ', 'মতামত'];
 
@@ -102,6 +102,7 @@ function json_(obj) {
 function sheet_(name, headers) {
   var ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
   var sh = ss.getSheetByName(name);
+  if (!sh && name === CONFIG.APPLY_TAB && ss.getSheetByName('আবেদন')) { sh = ss.getSheetByName('আবেদন'); sh.setName(name); }
   if (!sh && name === CONFIG.DONOR_TAB && ss.getSheetByName('দাতা আবেদন')) { sh = ss.getSheetByName('দাতা আবেদন'); sh.setName(name); }      // আগের নাম থাকলে নাম বদলে নেয়
   if (!sh) sh = ss.insertSheet(name);
   if (sh.getLastRow() === 0) {
@@ -248,7 +249,7 @@ function normName_(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
 
 function dbSheet_() {
   var ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
-  var skip = [CONFIG.APPLY_TAB, CONFIG.DONOR_TAB, CONFIG.DONOR_MEMBERS_TAB, 'দাতা আবেদন', CONFIG.PERMIT_TAB, CONFIG.FEEDBACK_TAB];
+  var skip = [CONFIG.APPLY_TAB, 'আবেদন', CONFIG.DONOR_TAB, CONFIG.DONOR_MEMBERS_TAB, 'দাতা আবেদন', CONFIG.PERMIT_TAB, CONFIG.FEEDBACK_TAB];
   var list = CONFIG.DB_TAB ? [ss.getSheetByName(CONFIG.DB_TAB)] : ss.getSheets().filter(function (s) { return skip.indexOf(s.getName()) < 0; });
   for (var i = 0; i < list.length; i++) {
     var sh = list[i]; if (!sh) continue;

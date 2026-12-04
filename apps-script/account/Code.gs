@@ -14,7 +14,7 @@
 
 var CONFIG = {
   MAIN_SHEET_ID: '1uEdRCRK61ZWU7If9S-YSXMErZdBXpxQfnocQQtNR9PU',     // আবেদন শিট
-  APPLY_TAB: 'আবেদন',
+  APPLY_TAB: 'সদস্য আবেদন',
   RECEIPT_SHEET_ID: '1J0qRZ_vPAQaFHWWQId1wVRtfH57t04-Pvle0xvgAyPI',  // রসিদ শিট
   RECEIPT_TAB: 'চাঁদা রসিদ',
   ACCOUNT_SHEET_ID: '1N5uMSXyxJyv2xY-MzvrbS54nXp7tL3mz3z7wd3NWHgI',  // অ্যাকাউন্টের তথ্য (ইউজারনেম, হ্যাশ পাসওয়ার্ড) এই শিটে থাকে
@@ -43,9 +43,8 @@ var CONFIG = {
 var ACC_HEADERS = ['সদস্য নম্বর', 'নাম', 'ইউজারনেম', 'পাসওয়ার্ড (হ্যাশ)', 'সল্ট', 'রিকভারি ইমেইল', 'ফরম নম্বর', 'তৈরির সময়', 'সর্বশেষ লগইন', 'লগইন সংখ্যা', 'আপলোড ছবি (ফাইল আইডি)', 'ছবি আপলোডের সময়', 'আইডি কার্ড (ফাইল আইডি)', 'আইডি কার্ড সংরক্ষণের সময়', 'ফটোকার্ড (ফাইল আইডি)', 'ফটোকার্ড সংরক্ষণের সময়', 'স্বাক্ষর (ফাইল আইডি)', 'স্বাক্ষর আপলোডের সময়'];
 var C = { NO: 0, NAME: 1, USER: 2, PW: 3, SALT: 4, MAIL: 5, FORM: 6, CREATED: 7, LAST: 8, COUNT: 9, PHOTO: 10, PHOTO_AT: 11, IDC: 12, IDC_AT: 13, PHC: 14, PHC_AT: 15, SIG: 16, SIG_AT: 17 };
 
-/*ROSTER*/
-var ROSTER = [["মোঃ শাহনুর হুসাইন","STS/GM/0001","15.09.2011","সাধারণ সদস্য"],["মোঃ জুনেদ আহমদ","STS/GM/0002","15.09.2011","সাধারণ সদস্য"],["তোফায়েল আহমদ","STS/GM/0003","15.09.2011","সাধারণ সদস্য"],["মোজাহিদ আহমদ","STS/GM/0004","15.09.2011","সাধারণ সদস্য"],["মোঃ ওবায়দুল্লাহ আফজল","STS/GM/0005","16.09.2011","সাধারণ সদস্য"],["মোঃ ইব্রাহীম আলী","STS/GM/0006","16.09.2011","সাধারণ সদস্য"],["তরিকুল ইসলাম","STS/GM/0007","16.09.2011","সাধারণ সদস্য"],["মোঃ শামীম আহমদ","STS/GM/0008","16.09.2011","সাধারণ সদস্য"],["মোঃ শাহিন আহমদ","STS/GM/0009","02.12.2011","সাধারণ সদস্য"],["আলমগীর কবির","STS/GM/0010","12.12.2011","সাধারণ সদস্য"],["মোঃ আনার মিয়া","STS/GM/0011","17.01.2012","সাধারণ সদস্য"],["রবিউল মান্না","STS/GM/0012","22.06.2012","সাধারণ সদস্য"],["মোঃ তাজুল ইসলাম রুবেল তালুকদার","STS/GM/0013","19.01.2013","সাধারণ সদস্য"],["মোঃ কবির আহমদ","STS/GM/0014","24.04.2026","সাধারণ সদস্য"],["জুবায়ের আহমদ জুবের","STS/GM/0015","24.04.2026","সাধারণ সদস্য"],["ইমরান হোসেন","STS/GM/0016","24.04.2026","সাধারণ সদস্য"],["মোঃ নজরুল ইসলাম","STS/GM/0017","24.04.2026","সাধারণ সদস্য"],["মোঃ সুহেল আহমদ","STS/GM/0018","24.04.2026","সাধারণ সদস্য"],["মোঃ ইকবাল হোসেন","STS/GM/0019","24.04.2026","সাধারণ সদস্য"],["মোঃ আব্দুল ওয়াদুদ","STS/GM/0020","24.04.2026","সাধারণ সদস্য"],["আলী আকবর","STS/GM/0021","25.04.2026","সাধারণ সদস্য"],["নাহিদ হোসেন তাম্বির","STS/GM/0022","25.04.2026","সাধারণ সদস্য"],["কামিল হোসেন","STS/GM/0023","25.04.2026","সাধারণ সদস্য"],["সাকিব আহমদ","STS/GM/0024","28.04.2026","সাধারণ সদস্য"],["আরিফুর রহমান","STS/GM/0025","28.04.2026","সাধারণ সদস্য"],["মোঃ নাহিদ আহমদ","STS/GM/0026","30.04.2026","সাধারণ সদস্য"],["মোঃ জামাল আহমদ","STS/GM/0027","30.04.2026","সাধারণ সদস্য"],["মোঃ রাসেল আহমদ","STS/GM/0028","30.04.2026","সাধারণ সদস্য"],["মোঃ জুয়েল রাজ","STS/GM/0029","30.04.2026","সাধারণ সদস্য"],["সুমন আহমদ","STS/GM/0030","30.04.2026","সাধারণ সদস্য"],["মোঃ মাহবুবুর রহমান","STS/GM/0031","30.04.2026","সাধারণ সদস্য"],["হাফিজুর রহমান ইমন","STS/GM/0032","30.04.2026","সাধারণ সদস্য"],["মোঃ সাঈদ মোহতাদী","STS/GM/0033","30.04.2026","সাধারণ সদস্য"],["মোঃ ইয়াসিন হোসেন জাহেদ","STS/GM/0034","30.04.2026","সাধারণ সদস্য"],["মোঃ জাহেদ আহমদ","STS/GM/0035","30.04.2026","সাধারণ সদস্য"],["মোঃ ছাবিল আহমদ","STS/GM/0036","05.05.2026","সাধারণ সদস্য"],["মোঃ হাসানুল হক শিবলু","STS/GM/0037","05.05.2026","সাধারণ সদস্য"],["হুসাইন আহমদ","STS/GM/0038","05.05.2026","সাধারণ সদস্য"],["মোঃ পাবেল আহমদ","STS/GM/0039","05.05.2026","সাধারণ সদস্য"],["মোঃ এহসানুল হক ইমন","STS/GM/0040","05.05.2026","সাধারণ সদস্য"],["মোঃ আবু বক্কর","STS/GM/0041","05.05.2026","সাধারণ সদস্য"],["মোঃ ইসলাম উদ্দিন","STS/GM/0042","05.05.2026","সাধারণ সদস্য"],["মোঃ হামিদুর রহমান মুন্না","STS/GM/0043","09.05.2026","সাধারণ সদস্য"],["মোঃ মিলাদ","STS/GM/0044","09.05.2026","সাধারণ সদস্য"],["মোঃ রাজু মিয়া","STS/GM/0045","09.05.2026","সাধারণ সদস্য"],["মোঃ রিপন","STS/GM/0046","09.05.2026","সাধারণ সদস্য"],["আব্দুর রহমান শাকিল","STS/GM/0047","09.05.2026","সাধারণ সদস্য"],["মোহাম্মদ আলী আসগর","STS/GM/0048","09.05.2026","সাধারণ সদস্য"],["মোহাম্মদ আলী জাবের","STS/GM/0049","09.05.2026","সাধারণ সদস্য"],["আলী আহসান","STS/GM/0050","09.05.2026","সাধারণ সদস্য"],["আতিকুর রহমান","STS/OM/0001","14.05.2026","প্রবাসী সদস্য"],["মোঃ কামাল হোসেন","STS/OM/0002","26.05.2026","প্রবাসী সদস্য"],["মোঃ হাসান সাঈদ খাঁন নাহিদ","STS/OM/0003","27.05.2026","প্রবাসী সদস্য"],["মোঃ মনছূর আহমদ","STS/JM/0001","07.10.2011","জুনিয়র সদস্য"],["কুকন","STS/JM/0002","07.10.2011","জুনিয়র সদস্য"],["মোঃ ইমাম উদ্দিন","STS/JM/0003","07.10.2011","জুনিয়র সদস্য"],["আসিক","STS/JM/0004","07.10.2011","জুনিয়র সদস্য"],["মোঃ আবু বক্কর","STS/JM/0005","07.10.2011","জুনিয়র সদস্য"],["মোঃ আজাদ আহমদ","STS/JM/0006","07.10.2011","জুনিয়র সদস্য"],["মোঃ আশরাফ আহমদ","STS/JM/0007","07.10.2011","জুনিয়র সদস্য"],["মোঃ আফজাল হোসেন সায়েম","STS/JM/0008","09.10.2011","জুনিয়র সদস্য"],["মোঃ অলিউর রহমান","STS/JM/0009","20.04.2026","জুনিয়র সদস্য"],["মোঃ আলহাজ আহমদ","STS/JM/0010","20.04.2026","জুনিয়র সদস্য"]];
-/*END*/
+var DEFAULT_PW = '123456789';     // স্বয়ংক্রিয় অ্যাকাউন্টের প্রথম পাসওয়ার্ড; সদস্য নিজে বদলে নেবেন
+
 
 // ---------------------------------------------------------------- প্রবেশদ্বার
 function doGet() { return json_({ ok: true, service: 'srijonshil-account', time: new Date().toISOString() }); }
@@ -54,6 +53,7 @@ function doPost(e) {
   try {
     var r = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     if (r.website) return json_({ ok: false, error: 'rejected' });                 // হানিপট
+    if (r.action === 'members') return json_(publicRate_() ? { ok: false, error: 'busy' } : membersList_());
     if (r.action === 'verify') return json_(publicRate_() ? { ok: false, error: 'busy' } : verifyMember_(r));
     if (r.action === 'public_photos' || r.action === 'public_photo') return json_(publicRate_() ? { ok: false, error: 'busy' } : (r.action === 'public_photos' ? publicPhotos_(r) : publicPhotoBig_(r)));
     var cache = CacheService.getScriptCache(), k = 'am_' + Math.floor(Date.now() / 60000);
@@ -65,6 +65,7 @@ function doPost(e) {
       case 'acct_login': return json_(login_(r));
       case 'acct_recover_start': return json_(recoverStart_(r));
       case 'acct_recover_verify': return json_(recoverVerify_(r));
+      case 'acct_change': return json_(withSession_(r, changeCred_));
       case 'acct_logout': endSession_(r.token); return json_({ ok: true });
       case 'acct_profile': return json_(withSession_(r, profile_));
       case 'acct_photo': return json_(withSession_(r, photo_));
@@ -76,6 +77,10 @@ function doPost(e) {
       case 'acct_form_pdf': return json_(withSession_(r, formPdf_));
       case 'acct_feed_list': return json_(withSession_(r, feedList_));
       case 'acct_feed_post': return json_(withSession_(r, feedPost_));
+      case 'acct_feed_react': return json_(withSession_(r, feedReact_));
+      case 'acct_feed_comments': return json_(withSession_(r, feedComments_));
+      case 'acct_feed_comment': return json_(withSession_(r, feedComment_));
+      case 'acct_feed_comment_delete': return json_(withSession_(r, feedCommentDelete_));
       case 'acct_feed_delete': return json_(withSession_(r, feedDelete_));
       case 'acct_receipts': return json_(withSession_(r, receipts_));
       case 'acct_receipt_pdf': return json_(withSession_(r, receiptPdf_));
@@ -119,7 +124,8 @@ function mask_(v, keep) {
 function safeTok_(t) { return String(t || '').replace(/[^A-Za-z0-9_\-]/g, '').substring(0, 80); }
 
 function readSheet_(ssId, tab) {
-  var sh = SpreadsheetApp.openById(ssId).getSheetByName(tab);
+  var ss0 = SpreadsheetApp.openById(ssId), sh = ss0.getSheetByName(tab);
+  if (!sh && tab === CONFIG.APPLY_TAB) sh = ss0.getSheetByName('আবেদন');      // ট্যাবের নাম এখনো বদলানো না হলে পুরোনো নামেই পড়ে
   if (!sh || sh.getLastRow() < 2) return { sh: sh, head: sh && sh.getLastRow() ? sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String) : [], rows: [] };
   var vals = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getDisplayValues();
   return { sh: sh, head: vals[0].map(String), rows: vals.slice(1) };
@@ -255,6 +261,7 @@ function login_(r) {
   var lk = 'lk_' + hmac_(user), fails = Number(c.get(lk) || 0);
   if (fails >= CONFIG.LOGIN_MAX_FAILS) return { ok: false, error: 'locked', minutes: CONFIG.LOCK_MINUTES };
   var acc = findByUser_(user);
+  if (!acc && /^\d{10,17}$/.test(user)) { try { syncMembers_(user); } catch (e) { console.error(e && e.message); } acc = findByUser_(user); }      // সদস্য নম্বর বসেছে কিন্তু অ্যাকাউন্ট এখনো খোলেনি: এখনই খোলে
   if (!acc || acc.v[C.PW] !== pwHash_(pw, String(acc.v[C.SALT]))) {
     c.put(lk, String(fails + 1), CONFIG.LOCK_MINUTES * 60);
     return { ok: false, error: 'badlogin' };
@@ -305,6 +312,34 @@ function endSession_(tok) {
   CacheService.getScriptCache().remove('tk_' + tok);
   PropertiesService.getScriptProperties().deleteProperty('ses_' + hmac_(tok));
 }
+// ইউজারনেম / পাসওয়ার্ড / রিকভারি ইমেইল বদল (বর্তমান পাসওয়ার্ড দিয়ে)
+function changeCred_(no, r) {
+  var acc = findAccount_(no); if (!acc) return { ok: false, error: 'notfound' };
+  var c = CacheService.getScriptCache(), ck = 'cc_' + hmac_(no), fails = Number(c.get(ck) || 0);
+  if (fails >= CONFIG.LOGIN_MAX_FAILS) return { ok: false, error: 'locked', minutes: CONFIG.LOCK_MINUTES };
+  if (String(acc.v[C.PW]) !== pwHash_(String(r.current || ''), String(acc.v[C.SALT]))) { c.put(ck, String(fails + 1), CONFIG.LOCK_MINUTES * 60); return { ok: false, error: 'badcurrent' }; }
+  c.remove(ck);
+  var cur = String(acc.v[C.USER]), user = normUser_(r.username || '') || cur, np = String(r.password || ''), mail = String(r.email || '').trim().toLowerCase();
+  if (!validUser_(user)) return { ok: false, error: 'bad_username' };
+  if (np && (np.length < 8 || np.length > 100 || np.toLowerCase() === user || np === DEFAULT_PW)) return { ok: false, error: 'bad_password' };
+  if (mail && !validEmail_(mail)) return { ok: false, error: 'bad_email' };
+  if (user === cur && !np && !mail) return { ok: false, error: 'nothing' };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    if (user !== cur && findByUser_(user)) return { ok: false, error: 'user_taken' };
+    acc = findAccount_(no);
+    acc.sh.getRange(acc.row, C.USER + 1).setValue(user);
+    if (mail) acc.sh.getRange(acc.row, C.MAIL + 1).setValue(mail);
+    var res = { ok: true, username: user };
+    if (np) {
+      var salt = Utilities.getUuid();
+      acc.sh.getRange(acc.row, C.PW + 1, 1, 2).setValues([[pwHash_(np, salt), salt]]);
+      endAllSessions_(no); Utilities.sleep(15);                   // সব ডিভাইস লগআউট; এই ডিভাইসের জন্য নতুন সেশন
+      var tok = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''); newSession_(tok, no); res.token = tok;
+    }
+    return res;
+  } finally { lock.releaseLock(); }
+}
 function endAllSessions_(no) {                                                // পাসওয়ার্ড বদলালে সব ডিভাইস লগআউট
   var props = PropertiesService.getScriptProperties();
   props.setProperty('rev_' + hmac_(normNo_(no)), String(Date.now() + 1));
@@ -347,7 +382,60 @@ function applicationRow_(no) {
   }
   return null;
 }
-function rosterOf_(no) { for (var j = 0; j < ROSTER.length; j++) if (noEq_(ROSTER[j][1], no)) return ROSTER[j]; return null; }
+// ---------------------------------------------------------------- সদস্য তালিকা এখন শিট থেকে
+// "সদস্য আবেদন" ট্যাবে "সদস্য নম্বর" কলামে নম্বর বসালেই সেই আবেদনকারী সদস্য: তালিকায় যুক্ত হন, তারিখ বসে, অ্যাকাউন্ট খোলে।
+function typeLabel_(s) { s = String(s || ''); return /সাধারণ/.test(s) ? 'সাধারণ সদস্য' : /প্রবাসী/.test(s) ? 'প্রবাসী সদস্য' : /জুনিয়র/.test(s) ? 'জুনিয়র সদস্য' : ''; }
+var _roster = null;
+function roster_() {      // [নাম, নম্বর, তারিখ, ধরণ(লেবেল), সারি-ক্রম, অবস্থা]
+  if (_roster) return _roster;
+  var t = readSheet_(CONFIG.MAIN_SHEET_ID, CONFIG.APPLY_TAB), out = [];
+  t.rows.forEach(function (row, i) {
+    var no = cell_(t, row, 'সদস্য নম্বর').trim(); if (!no) return;
+    if (/বাতিল/.test(cell_(t, row, 'অবস্থা'))) return;
+    var label = typeLabel_(cell_(t, row, 'সদস্য ধরণ')); if (!label) return;
+    out.push([normName_(cell_(t, row, 'নাম (বাংলা)')), no, cell_(t, row, 'সদস্যপদের তারিখ').trim(), label, i, cell_(t, row, 'সদস্যপদের অবস্থা').trim()]);
+  });
+  return (_roster = out);
+}
+function rosterOf_(no) { var R = roster_(); for (var j = 0; j < R.length; j++) if (noEq_(R[j][1], no)) return R[j]; return null; }
+
+// সদস্য নম্বর বসানো সারিগুলোর জন্য: তারিখ বসায় ও অ্যাকাউন্ট খোলে (ইউজারনেম = এনআইডি/জন্মনিবন্ধন নম্বর, পাসওয়ার্ড = DEFAULT_PW)।
+// onlyUser দিলে শুধু ওই ইউজারনেমের জন্য (লগইনের সময়); না দিলে সবার জন্য (প্রতি ৫ মিনিটের ট্রিগার)।
+function syncMembers_(onlyUser) {
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(onlyUser ? 15000 : 5000)) return 0;
+  try {
+    var t = readSheet_(CONFIG.MAIN_SHEET_ID, CONFIG.APPLY_TAB); if (!t.sh || !t.rows.length) return 0;
+    var dcol = t.head.indexOf('সদস্যপদের তারিখ');
+    if (dcol < 0) { dcol = t.head.length; t.sh.getRange(1, dcol + 1).setValue('সদস্যপদের তারিখ').setFontWeight('bold'); t.head.push('সদস্যপদের তারিখ'); }
+    var today = Utilities.formatDate(new Date(), 'Asia/Dhaka', 'dd.MM.yyyy');
+    var acc = accSheet_(), have = {}, users = {}, made = 0;
+    if (acc.getLastRow() > 1) acc.getRange(2, 1, acc.getLastRow() - 1, ACC_HEADERS.length).getValues().forEach(function (v) { have[normNo_(v[C.NO])] = 1; users[normUser_(v[C.USER])] = 1; });
+    t.rows.forEach(function (row, i) {
+      var no = cell_(t, row, 'সদস্য নম্বর').trim();
+      if (!no || /বাতিল/.test(cell_(t, row, 'অবস্থা')) || !typeLabel_(cell_(t, row, 'সদস্য ধরণ'))) return;
+      if (!onlyUser && !cell_(t, row, 'সদস্যপদের তারিখ').trim()) { t.sh.getRange(i + 2, dcol + 1).setNumberFormat('@').setValue(today); _roster = null; }
+      if (have[normNo_(no)]) return;
+      var user = normNid_(cell_(t, row, 'এনআইডি')) || normNid_(cell_(t, row, 'জন্মনিবন্ধন সনদ নম্বর'));
+      if (onlyUser && user !== onlyUser) return;
+      if (!validUser_(user) || users[user]) return;
+      var salt = Utilities.getUuid(), email = cell_(t, row, 'ইমেইল').trim().toLowerCase(); if (!validEmail_(email)) email = '';
+      acc.appendRow([no, normName_(cell_(t, row, 'নাম (বাংলা)')), user, pwHash_(DEFAULT_PW, salt), salt, email, cell_(t, row, 'ফরম নম্বর'), now_(), '', 0, '', '', '', '', '', '']);
+      have[normNo_(no)] = 1; users[user] = 1; made++;
+    });
+    return made;
+  } finally { lock.releaseLock(); }
+}
+function syncMembersTrigger_() { try { CacheService.getScriptCache().remove('members_list'); syncMembers_(); } catch (e) { console.error(e && e.message); } }
+
+// ওয়েবসাইটের সদস্য তালিকা (শুধু নাম, নম্বর, তারিখ, অবস্থা — ফোন/ঠিকানা/এনআইডি যায় না)
+function membersList_() {
+  var c = CacheService.getScriptCache(), hit = c.get('members_list'); if (hit) return JSON.parse(hit);
+  var key = { 'সাধারণ সদস্য': 'general', 'প্রবাসী সদস্য': 'expat', 'জুনিয়র সদস্য': 'junior' }, items = roster_().map(function (r) { return { t: key[r[3]], n: r[0], no: r[1], d: r[2], s: r[5] }; });
+  items.sort(function (a, b) { return a.no < b.no ? -1 : a.no > b.no ? 1 : 0; });
+  var out = { ok: true, items: items };
+  try { c.put('members_list', JSON.stringify(out), 300); } catch (e) {}
+  return out;
+}
 
 function profile_(no) {
   var a = applicationRow_(no); if (!a) return { ok: false, error: 'notfound' };
@@ -360,7 +448,8 @@ function profile_(no) {
     }).filter(function (x) { return x.v !== ''; }) };
   });
   var type = (ro && ro[3]) || cell_(a.t, a.row, 'সদস্য ধরণ');
-  return { ok: true, groups: groups, card: { name: normName_(cell_(a.t, a.row, 'নাম (বাংলা)')), no: (ro && ro[1]) || cell_(a.t, a.row, 'সদস্য নম্বর') || no, type: type, date: (ro && ro[2]) || '', blood: String(cell_(a.t, a.row, 'রক্ত গ্রুপ') || '').slice(0, 10), vcode: vcodeOf_(a), formNo: cell_(a.t, a.row, 'ফরম নম্বর') },
+  var me = findAccount_(no), defPw = !!me && String(me.v[C.PW]) === pwHash_(DEFAULT_PW, String(me.v[C.SALT]));
+  return { ok: true, username: me ? String(me.v[C.USER]) : '', defaultPw: defPw, hasMail: !!(me && String(me.v[C.MAIL])), groups: groups, card: { name: normName_(cell_(a.t, a.row, 'নাম (বাংলা)')), no: (ro && ro[1]) || cell_(a.t, a.row, 'সদস্য নম্বর') || no, type: type, date: (ro && ro[2]) || '', blood: String(cell_(a.t, a.row, 'রক্ত গ্রুপ') || '').slice(0, 10), vcode: vcodeOf_(a), formNo: cell_(a.t, a.row, 'ফরম নম্বর') },
     hasSig: !!String(acc0_(no, C.SIG) || ''),
     hasFormPdf: !!driveId_(cell_(a.t, a.row, 'পিডিএফ লিংক')),
     hasRegPdf: !!driveId_(cell_(a.t, a.row, 'নিবন্ধন ফরম লিংক')),
@@ -473,16 +562,94 @@ function feedSheet_() {
 function feedList_(no, r) {
   var sh = feedSheet_(), n = sh.getLastRow() - 1, before = Number(r.before) || 0, out = [], more = false;
   if (n < 1) return { ok: true, posts: [], more: false };
-  var vals = sh.getRange(2, 1, n, FEED_HEADERS.length).getDisplayValues();
+  var vals = sh.getRange(2, 1, n, FEED_HEADERS.length).getDisplayValues(), rx = reactMap_(no), cc = commentCounts_();
   for (var i = vals.length - 1; i >= 0; i--) {
     var id = i + 2;
     if (before && id >= before) continue;
     if (vals[i][5] !== 'প্রকাশিত') continue;
     if (out.length >= CONFIG.FEED_PAGE) { more = true; break; }
-    out.push({ id: id, time: vals[i][1], no: vals[i][2], name: vals[i][3], text: vals[i][4], mine: noEq_(vals[i][2], no) });
+    var x = rx[id] || { counts: {}, my: '' };
+    out.push({ id: id, time: vals[i][1], no: vals[i][2], name: vals[i][3], text: vals[i][4], mine: noEq_(vals[i][2], no), reacts: x.counts, my: x.my, cc: cc[id] || 0 });
   }
   return { ok: true, posts: out, more: more };
 }
+// ---------------------------------------------------------------- নিউজফিডে প্রতিক্রিয়া (লাইক/রিয়্যাক্ট) ও মন্তব্য
+var REACTS = ['like', 'love', 'haha', 'wow', 'sad', 'angry'];
+var REACT_HEADERS = ['পোস্ট আইডি', 'সদস্য নম্বর', 'নাম', 'প্রতিক্রিয়া', 'সময়'];
+var CMT_HEADERS = ['মন্তব্য আইডি', 'পোস্ট আইডি', 'সময়', 'সদস্য নম্বর', 'নাম', 'মন্তব্য', 'অবস্থা'];
+function extraSheet_(name, headers) {
+  var ss = SpreadsheetApp.openById(CONFIG.ACCOUNT_SHEET_ID), sh = ss.getSheetByName(name);
+  if (!sh) sh = ss.insertSheet(name);
+  if (sh.getLastRow() === 0) { sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold').setBackground('#0b3d24').setFontColor('#ffffff'); sh.setFrozenRows(1); }
+  return sh;
+}
+function reactSheet_() { return extraSheet_('নিউজফিড প্রতিক্রিয়া', REACT_HEADERS); }
+function cmtSheet_() { var sh = extraSheet_('নিউজফিড মন্তব্য', CMT_HEADERS); sh.getRange('F:F').setNumberFormat('@'); return sh; }
+function reactMap_(no) {
+  var sh = reactSheet_(), m = {}; if (sh.getLastRow() < 2) return m;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues().forEach(function (v) {
+    var id = Number(v[0]), k = String(v[3]); if (!id || REACTS.indexOf(k) < 0) return;
+    var x = m[id] || (m[id] = { counts: {}, my: '' }); x.counts[k] = (x.counts[k] || 0) + 1;
+    if (noEq_(v[1], no)) x.my = k;
+  });
+  return m;
+}
+function commentCounts_() {
+  var sh = cmtSheet_(), m = {}; if (sh.getLastRow() < 2) return m;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 7).getValues().forEach(function (v) { if (String(v[6]) === 'প্রকাশিত') m[Number(v[1])] = (m[Number(v[1])] || 0) + 1; });
+  return m;
+}
+function postOk_(id) {
+  var sh = feedSheet_(); id = Number(id) || 0;
+  return id >= 2 && id <= sh.getLastRow() && String(sh.getRange(id, 6).getValue()) === 'প্রকাশিত';
+}
+function feedReact_(no, r) {
+  var id = Number(r.id) || 0, k = String(r.react || ''), acc = findAccount_(no);
+  if (!acc || !postOk_(id) || (k && REACTS.indexOf(k) < 0)) return { ok: false, error: 'notfound' };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = reactSheet_(), n = sh.getLastRow() - 1, row = 0;
+    if (n > 0) { var v = sh.getRange(2, 1, n, 2).getValues(); for (var i = 0; i < v.length; i++) if (Number(v[i][0]) === id && noEq_(v[i][1], no)) { row = i + 2; break; } }
+    if (!k) { if (row) sh.deleteRow(row); }
+    else if (row) sh.getRange(row, 4, 1, 2).setValues([[k, now_()]]);
+    else sh.appendRow([id, String(acc.v[C.NO]), String(acc.v[C.NAME]), k, now_()]);
+  } finally { lock.releaseLock(); }
+  var x = reactMap_(no)[id] || { counts: {}, my: '' };
+  return { ok: true, reacts: x.counts, my: x.my };
+}
+function feedComments_(no, r) {
+  var id = Number(r.id) || 0; if (!postOk_(id)) return { ok: false, error: 'notfound' };
+  var sh = cmtSheet_(), out = [];
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 7).getDisplayValues().forEach(function (v) {
+    if (Number(v[1]) === id && v[6] === 'প্রকাশিত') out.push({ id: Number(v[0]), time: v[2], no: v[3], name: v[4], text: v[5], mine: noEq_(v[3], no) });
+  });
+  return { ok: true, comments: out.slice(-100) };
+}
+function feedComment_(no, r) {
+  var id = Number(r.id) || 0, acc = findAccount_(no); if (!acc || !postOk_(id)) return { ok: false, error: 'notfound' };
+  var text = String(r.text || '').replace(/\r/g, '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/\n{3,}/g, '\n\n').trim();
+  if (!text) return { ok: false, error: 'empty' };
+  if (text.length > 500) return { ok: false, error: 'too_long' };
+  var c = CacheService.getScriptCache(), hk = 'ch_' + hmac_(no) + '_' + Math.floor(Date.now() / 3600000), h = Number(c.get(hk) || 0) + 1;
+  if (h > 30) return { ok: false, error: 'too_many_posts' };
+  c.put(hk, String(h), 3700);
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = cmtSheet_(), row = sh.getLastRow() + 1, t = now_();
+    sh.getRange(row, 6).setNumberFormat('@');
+    sh.getRange(row, 1, 1, 7).setValues([[row, id, t, String(acc.v[C.NO]), String(acc.v[C.NAME]), text, 'প্রকাশিত']]);
+    return { ok: true, comment: { id: row, time: t, no: String(acc.v[C.NO]), name: String(acc.v[C.NAME]), text: text, mine: true } };
+  } finally { lock.releaseLock(); }
+}
+function feedCommentDelete_(no, r) {
+  var id = Number(r.id) || 0, sh = cmtSheet_();
+  if (id < 2 || id > sh.getLastRow()) return { ok: false, error: 'notfound' };
+  var v = sh.getRange(id, 1, 1, 7).getDisplayValues()[0];
+  if (!noEq_(v[3], no) || v[6] !== 'প্রকাশিত') return { ok: false, error: 'notfound' };
+  sh.getRange(id, 7).setValue('মুছে ফেলা');
+  return { ok: true };
+}
+
 function feedPost_(no, r) {
   var acc = findAccount_(no); if (!acc) return { ok: false, error: 'notfound' };
   var text = String(r.text || '').replace(/\r/g, '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/\n{3,}/g, '\n\n').trim();
@@ -607,5 +774,7 @@ function setup() {
   accSheet_(); addRegColumn_(); readSheet_(CONFIG.MAIN_SHEET_ID, CONFIG.APPLY_TAB); readSheet_(CONFIG.RECEIPT_SHEET_ID, CONFIG.RECEIPT_TAB);
   DriveApp.getRootFolder(); secret_();
   MailApp.getRemainingDailyQuota();
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'syncMembersTrigger_') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('syncMembersTrigger_').timeBased().everyMinutes(5).create();      // সদস্য নম্বর বসলে তারিখ বসানো ও অ্যাকাউন্ট খোলা
   Logger.log('অনুমতি ঠিক আছে। আজকের বাকি ইমেইল কোটা: ' + MailApp.getRemainingDailyQuota());
 }

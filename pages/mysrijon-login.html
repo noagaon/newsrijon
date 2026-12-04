@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700;800&family=Noto+Serif+Bengali:wght@400;500;600;700&family=Atma:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/style.css?v=347e705e">
+<link rel="stylesheet" href="../assets/css/style.css?v=c00c40ac">
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
@@ -118,6 +118,16 @@
   </div>
 
   <section data-tab="profile">
+    <div class="form-card" id="credBox">
+      <h2>ইউজারনেম ও পাসওয়ার্ড</h2>
+      <p class="status error" id="credWarn" hidden>আপনার পাসওয়ার্ড এখনো প্রাথমিক পাসওয়ার্ড। নিরাপত্তার জন্য এখনই নতুন পাসওয়ার্ড দিন।</p>
+      <p class="muted">বর্তমান ইউজারনেম: <strong id="credUser"></strong></p>
+      <div class="field"><label for="cCur">বর্তমান পাসওয়ার্ড *</label><input id="cCur" type="password" autocomplete="current-password" maxlength="100"></div>
+      <div class="field"><label for="cUser">নতুন ইউজারনেম <small class="muted">(না বদলাতে চাইলে ফাঁকা রাখুন; ইংরেজি ছোট হরফ/সংখ্যা)</small></label><input id="cUser" autocomplete="off" maxlength="30"></div>
+      <div class="field"><label for="cPw">নতুন পাসওয়ার্ড <small class="muted">(কমপক্ষে ৮ অক্ষর; না বদলাতে চাইলে ফাঁকা রাখুন)</small></label><input id="cPw" type="password" autocomplete="new-password" maxlength="100"></div>
+      <div class="field" id="cMailW" hidden><label for="cMail">রিকভারি ইমেইল <small class="muted">(পাসওয়ার্ড ভুলে গেলে কোড এখানে যাবে)</small></label><input id="cMail" type="email" autocomplete="email" maxlength="120"></div>
+      <button class="btn btn-primary" type="button" id="cGo">সংরক্ষণ করুন</button> <span class="muted" id="cMsg" role="status"></span>
+    </div>
     <div class="form-card" id="photoBox">
       <h2>প্রোফাইল ছবি</h2>
       <div class="photo-up"><img id="aPhotoImg" alt="আপনার ছবি" width="120" height="150" hidden>
@@ -196,9 +206,9 @@
     </ul>
   </div>
   <div class="copy"><div class="wrap">© সৃজনশীল তরুণ সংঘ। সর্বস্বত্ব সংরক্ষিত।</div></div>
-  <div class="credit"><div class="wrap">Design and Developed By Juned Ahmed (JA080)</div></div>
+  <div class="credit"><div class="wrap">Made, Designed &amp; Developed by Juned Ahmed (JA080)</div></div>
 </footer>
 <script src="../assets/js/app.js?v=495e3347" defer></script>
-<script src="../config.js"></script><script src="../assets/js/members.js?v=d81b3dc5"></script><script src="../assets/js/pdf-form.js?v=610d8feb"></script><script src="../assets/js/qr.js?v=57c68041"></script><script src="../assets/js/card.js?v=747baff8" defer></script><script src="../assets/js/account.js?v=169390a7" defer></script>
+<script src="../config.js"></script><script src="../assets/js/members.js?v=71b02259"></script><script src="../assets/js/pdf-form.js?v=610d8feb"></script><script src="../assets/js/qr.js?v=57c68041"></script><script src="../assets/js/card.js?v=747baff8" defer></script><script src="../assets/js/account.js?v=8031bd64" defer></script>
 </body>
 </html>
