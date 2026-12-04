@@ -21,6 +21,7 @@ var CONFIG = {
   ROOT_FOLDER_ID: '18IvXNKUbO7oc0Uh6HbFtRRD8eoJEupWR',   // Subscription Fund (ভেতরে চাঁদার ধরণ অনুযায়ী সাব-ফোল্ডার)
   MAX_PDF_BYTES: 3 * 1024 * 1024,
   APPROVERS: ['srijonshil2011@gmail.com', 'chairmanofsts@gmail.com'],      // অনুমতির মেইল এখানে যায় (আরও যোগ করা যায়)
+  SITE_URL: 'https://noagaon.github.io/newsrijon',      // ইমেইলের অনুমোদন-লিংক ওয়েবসাইটের পেইজে যায় (গুগল-অ্যাকাউন্ট ঝামেলা এড়াতে)
   WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbxspg60NNRsKL3SZkWw6jFptRnjuUvmfH6KS25OpeXWfhiE5BaTHe4KnGo448qpQTHFqQ/exec',
   PERMIT_TAB: 'রসিদ অনুমতি',
   PERMIT_VALID_HOURS: 6,                         // অনুমোদনের পর এত ঘণ্টার মধ্যে সংরক্ষণ করতে হবে
@@ -47,6 +48,7 @@ function doPost(e) {
     if (req.action === 'receipt_access') return json_(requestAccess_(req));
     if (req.action === 'receipt_access_status') return json_(accessStatus_(req));
     if (req.action === 'receipt_next') return json_(next_());
+    if (req.action === 'decide') return json_(decideCore_(req));
     return json_({ ok: false, error: 'unknown action' });
   } catch (err) {
     console.error(err && err.stack || err);
@@ -129,8 +131,8 @@ function mailApprovers_(rid, name, memberNo, kind, amount, method) {
   var results = [];
   CONFIG.APPROVERS.forEach(function (email, idx) {
     try {
-      var ok = CONFIG.WEBAPP_URL + '?a=decide&rid=' + rid + '&v=approve&u=' + idx + '&sig=' + sign_(rid, 'approve', idx);
-      var no = CONFIG.WEBAPP_URL + '?a=decide&rid=' + rid + '&v=reject&u=' + idx + '&sig=' + sign_(rid, 'reject', idx);
+      var ok = CONFIG.SITE_URL + '/pages/decide.html?t=r&rid=' + rid + '&v=approve&u=' + idx + '&sig=' + sign_(rid, 'approve', idx);
+      var no = CONFIG.SITE_URL + '/pages/decide.html?t=r&rid=' + rid + '&v=reject&u=' + idx + '&sig=' + sign_(rid, 'reject', idx);
       var btn = 'display:inline-block;color:#fff;padding:14px 26px;border-radius:10px;text-decoration:none;font-weight:bold;font-size:16px;margin:6px 8px 6px 0;';
       var html = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;color:#111;max-width:520px">' +
         '<h2 style="color:#0b3d24;margin:0 0 10px">চাঁদা রসিদ সংরক্ষণের অনুমতির অনুরোধ</h2>' +
@@ -165,7 +167,7 @@ function accessStatus_(r) {
   return { ok: true, status: st === ST.APPROVED ? 'approved' : st === ST.REJECTED ? 'rejected' : st === ST.USED ? 'used' : st === ST.EXPIRED ? 'expired' : 'pending' };
 }
 
-function decidePage_(q) {
+function decideCore_(q) {
   var rid = String(q.rid || ''), verdict = String(q.v || ''), idx = Number(q.u), msg, good = false;
   try {
     if (!/^[0-9a-f]{32}$/.test(rid) || (verdict !== 'approve' && verdict !== 'reject') || !(idx >= 0 && idx < CONFIG.APPROVERS.length) || String(q.sig || '') !== sign_(rid, verdict, idx)) {
@@ -196,6 +198,11 @@ function decidePage_(q) {
     console.error(err && err.stack || err);
     msg = 'সমস্যা হয়েছে, আবার চেষ্টা করুন।';
   }
+  return { ok: true, good: good, msg: msg };
+}
+
+function decidePage_(q) {
+  var d = decideCore_(q), msg = d.msg, good = d.good;
   var color = good ? '#157347' : '#8a5a00';
   return HtmlService.createHtmlOutput('<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:40px auto;padding:24px;border:2px solid ' + color + ';border-radius:14px;text-align:center"><h2 style="color:' + color + ';line-height:1.5">' + msg + '</h2><p style="color:#555">সৃজনশীল তরুণ সংঘ</p></div>')
     .setTitle('অনুমতি').addMetaTag('viewport', 'width=device-width, initial-scale=1');
