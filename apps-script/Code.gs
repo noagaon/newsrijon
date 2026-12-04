@@ -30,8 +30,8 @@ var CONFIG = {
   },
   TYPE_LABEL: { general: 'সাধারণ সদস্য', expat: 'প্রবাসী সদস্য', junior: 'জুনিয়র সদস্য', donor: 'দাতা সদস্য' },
   FEES: { general: 1000, expat: 1200, junior: 100, donor: 1000 },
-  REF_DISCOUNT: 0.2,                                   // রেফারেন্স থাকলে নিবন্ধন ফির ২০% কম
-  REF_LABEL: { none: 'কোন সূত্র/সুপারিশ নেই', junior: 'জুনিয়র সদস্য ছিলাম', general: 'সাধারণ সদস্য ছিলাম', expat: 'প্রবাসী সদস্য ছিলাম', donor: 'দাতা সদস্য ছিলাম' },
+  REF_DISCOUNT: 0,                                     // সূত্র/সুপারিশে কোনো ছাড় নেই
+  REF_LABEL: { none: 'কোন সূত্র/সুপারিশ নেই', junior: 'জুনিয়র সদস্য ছিলাম', general: 'সাধারণ সদস্য ছিলাম', expat: 'প্রবাসী সদস্য ছিলাম', donor: 'দাতা সদস্য ছিলাম', former: 'পূর্বের সদস্য' },
   MAX_PHOTO_BYTES: 8 * 1024 * 1024,
   MAX_PDF_BYTES: 4 * 1024 * 1024,
 
@@ -531,9 +531,10 @@ function submit_(d) {
   var ref = String(d.reference || 'none');
   if (!CONFIG.REF_LABEL[ref]) return { ok: false, error: 'invalid reference' };
   if (ref === type) return { ok: false, error: 'reference not allowed for this type' };
+  if (ref === 'former' && type !== 'general') return { ok: false, error: 'reference not allowed for this type' };
   var proof = safe_(d.referenceProof, 120);
   if (ref !== 'none' && !proof) return { ok: false, error: 'reference proof required' };
-  var fee = Math.round(CONFIG.FEES[type] * (ref === 'none' ? 1 : 1 - CONFIG.REF_DISCOUNT));
+  var fee = ref === 'former' ? 10 : Math.round(CONFIG.FEES[type] * (ref === 'none' ? 1 : 1 - CONFIG.REF_DISCOUNT));      // পূর্বের সদস্য: ১০ টাকা (পূর্বে পরিশোধিত)
 
   var accessId = String(d.accessId || '');
   if (!isDonor && !/^[0-9a-f]{32}$/.test(accessId)) return { ok: false, error: 'permission' };
@@ -597,10 +598,15 @@ function submit_(d) {
     }
     var t = nowInfo_();
 
-    // ক্রমিক ফরম নম্বর: STS-২০২৬-০০০১ (বছর অনুযায়ী নতুন করে শুরু); দাতা: STS/D-00001 (বছরহীন, আলাদা ধারা)
+    // ক্রমিক ফরম নম্বর: STS-২০২৬-০০৩৪, সাল বদলালেও ক্রম চলতে থাকে (STS-২০২৭-০০৩৫); দাতা: STS/D-00001 (বছরহীন, আলাদা ধারা)
     var props = PropertiesService.getScriptProperties();
-    var key = isDonor ? 'seqd_all' : 'seq_' + t.year;
-    var seq = Number(props.getProperty(key) || 0) + 1;
+    var key = isDonor ? 'seqd_all' : 'seq_all';
+    var last = props.getProperty(key);
+    if (last === null && !isDonor) {      // প্রথমবার: আগের বছরভিত্তিক ক্রমের সর্বোচ্চ থেকে চালিয়ে যায়
+      var all = props.getProperties(); last = 0;
+      Object.keys(all).forEach(function (k) { if (/^seq_\d{4}$/.test(k)) last = Math.max(last, Number(all[k]) || 0); });
+    }
+    var seq = Number(last || 0) + 1;
     props.setProperty(key, String(seq));
     var formNo = isDonor ? 'STS/D-' + ('00000' + seq).slice(-5) : 'STS-' + t.year + '-' + ('0000' + seq).slice(-4);
 

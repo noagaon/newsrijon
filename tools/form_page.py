@@ -130,6 +130,7 @@ def membership_body(donor=False):
         <option value="general">সাধারণ সদস্য ছিলাম</option>
         <option value="expat">প্রবাসী সদস্য ছিলাম</option>
         <option value="donor">দাতা সদস্য ছিলাম</option>
+        <option value="former">পূর্বের সদস্য</option>
       </select></div>
     <div class="field" id="refProofWrap" hidden><label for="refProof">সূত্র/সুপারিশ প্রমাণক <span class="req">*</span></label><select id="refProofSel"><option value="">— তালিকা থেকে বাছাই করুন —</option></select><input id="refProof" name="refProof" type="text" maxlength="120" placeholder="সদস্যের নাম ও সদস্য নম্বর লিখুন" hidden><small>"সদস্য তালিকা" থেকে আপনার আগের সদস্যপদ বাছাই করুন; তালিকায় না থাকলে "অন্য" বেছে নিজ হাতে লিখুন</small></div>
     <div class="field"><label for="fee">২। নিবন্ধন ফি</label><input id="fee" type="text" readonly placeholder="সদস্য ধরণ নির্বাচন করুন"><small id="feeNote" hidden>সূত্র/সুপারিশের জন্য ২০%% ছাড় প্রযোজ্য</small></div>

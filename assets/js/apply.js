@@ -7,13 +7,15 @@
 
   var CFG = window.SRIJON_CONFIG || {};
   var FEE_NUM = { general: 1000, expat: 1200, junior: 100, donor: 1000 };
-  var REF_DISCOUNT = 0.2;                                    // রেফারেন্স থাকলে ২০% ছাড়
-  var REF_LABEL = { none: 'কোন সূত্র/সুপারিশ নেই', junior: 'জুনিয়র সদস্য ছিলাম', general: 'সাধারণ সদস্য ছিলাম', expat: 'প্রবাসী সদস্য ছিলাম', donor: 'দাতা সদস্য ছিলাম' };
+  var REF_DISCOUNT = 0;                                      // সূত্র/সুপারিশে কোনো ছাড় নেই
+  var MEMBER_PREFIX = { general: 'STS/GM/00', expat: 'STS/OM/00', junior: 'STS/JM/00' };   // পিডিএফের সদস্য নম্বরের ঘরে (বাকি অংশ পরে হাতে/শিটে)
+  var REF_LABEL = { none: 'কোন সূত্র/সুপারিশ নেই', junior: 'জুনিয়র সদস্য ছিলাম', general: 'সাধারণ সদস্য ছিলাম', expat: 'প্রবাসী সদস্য ছিলাম', donor: 'দাতা সদস্য ছিলাম', former: 'পূর্বের সদস্য' };
   function feeAmount(t, ref) {
     if (!FEE_NUM[t]) return 0;
+    if (ref === 'former') return 10;                         // পূর্বের সদস্য: ১০ টাকা (পূর্বে পরিশোধিত)
     return Math.round(FEE_NUM[t] * (ref && ref !== 'none' ? 1 - REF_DISCOUNT : 1));
   }
-  function feeText(t, ref) { var n = feeAmount(t, ref); return n ? bnNum(n) + ' টাকা' : ''; }
+  function feeText(t, ref) { var n = feeAmount(t, ref); return n ? bnNum(n) + ' টাকা' + (ref === 'former' ? ' (পূর্বে পরিশোধিত)' : '') : ''; }
   function bnNum(n) { return bn(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',')); }
   var TYPE_LABEL = { general: 'সাধারণ সদস্য', expat: 'প্রবাসী সদস্য', junior: 'জুনিয়র সদস্য', donor: 'দাতা সদস্য' };
   var PHOTO_MAX_SIDE = 1280;                                 // সংরক্ষণের জন্য ছবি এর বেশি বড় হলে ছোট করা হয় (আপলোডের সীমা নেই)
@@ -140,15 +142,15 @@
   function syncReference() {
     var t = val('memberType'), sel = $('reference');
     Array.prototype.forEach.call(sel.options, function (o) {
-      var off = o.value !== 'none' && o.value === t;
+      var off = (o.value !== 'none' && o.value === t) || (o.value === 'former' && t !== 'general');   // "পূর্বের সদস্য" শুধু সাধারণ সদস্যের জন্য
       o.hidden = off; o.disabled = off;
     });
-    if (sel.value !== 'none' && sel.value === t) sel.value = 'none';
+    if ((sel.value !== 'none' && sel.value === t) || (sel.value === 'former' && t !== 'general')) { sel.value = 'none'; $('refProofWrap').hidden = true; $('refProof').value = ''; }
   }
   function syncFee() {
     var t = val('memberType'), r = val('reference');
     $('fee').value = feeText(t, r);
-    $('feeNote').hidden = !(t && r && r !== 'none');
+    $('feeNote').hidden = true;
   }
   $('memberType').addEventListener('change', function () { syncReference(); syncFee(); syncNidRules(); syncExpat(); });
 
@@ -229,7 +231,8 @@
     var on = val('reference') !== 'none';
     $('refProofWrap').hidden = !on;
     $('refProof').value = ''; $('refProof').hidden = true;
-    if (on) fillProofList(val('reference'));
+    if (val('reference') === 'former') { $('refProofWrap').hidden = true; $('refProof').value = 'X'; }      // প্রমাণক ঘরে X বসে
+    else if (on) fillProofList(val('reference'));
   });
   function fillProofList(type) {
     var sel = $('refProofSel'), list = (window.SRIJON_MEMBERS || {})[type] || [];
@@ -756,7 +759,7 @@
       serverInfo = res;
       setStatus('info', 'পিডিএফ তৈরি হচ্ছে…');
       var pdfData = {
-        formNo: res.formNo, vcode: res.vcode || '', memberNo: '', feeText: data.feeText, reference: data.reference, discount: data.reference && data.reference !== 'none', memberType: data.memberType, referenceLabel: data.referenceLabel, referenceProof: data.referenceProof, countryType: data.countryType,
+        formNo: res.formNo, vcode: res.vcode || '', memberNo: MEMBER_PREFIX[data.memberType] || '', feeText: data.feeText, reference: data.reference, discount: false, memberType: data.memberType, referenceLabel: data.referenceLabel, referenceProof: data.referenceProof, countryType: data.countryType,
         nameBn: data.nameBn, nameEn: data.nameEn, father: data.father || (res.prefill && res.prefill.father) || '', mother: data.mother || (res.prefill && res.prefill.mother) || '',
         dobText: data.dobText || (res.prefill && res.prefill.dob ? (function (a) { return bn(a[2] + '/' + a[1] + '/' + a[0]); })(res.prefill.dob.split('-')) : ''), gender: data.gender || (res.prefill && res.prefill.gender) || '', blood: shortBlood(data.blood),
         education: data.education, profession: data.profession, religion: data.religion || (res.prefill && res.prefill.religion) || '',
