@@ -20,7 +20,7 @@ var CONFIG = {
   TAB: 'চাঁদা রসিদ',
   ROOT_FOLDER_ID: '18IvXNKUbO7oc0Uh6HbFtRRD8eoJEupWR',   // Subscription Fund (ভেতরে চাঁদার ধরণ অনুযায়ী সাব-ফোল্ডার)
   MAX_PDF_BYTES: 3 * 1024 * 1024,
-  APPROVERS: ['srijonshil2011@gmail.com'],      // অনুমতির মেইল এখানে যায় (আরও যোগ করা যায়)
+  APPROVERS: ['srijonshil2011@gmail.com', 'chairmanofsts@gmail.com'],      // অনুমতির মেইল এখানে যায় (আরও যোগ করা যায়)
   WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbxspg60NNRsKL3SZkWw6jFptRnjuUvmfH6KS25OpeXWfhiE5BaTHe4KnGo448qpQTHFqQ/exec',
   PERMIT_TAB: 'রসিদ অনুমতি',
   PERMIT_VALID_HOURS: 6,                         // অনুমোদনের পর এত ঘণ্টার মধ্যে সংরক্ষণ করতে হবে

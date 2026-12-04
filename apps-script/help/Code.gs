@@ -17,7 +17,7 @@ var CONFIG = {
   SHEET_ID: '1iFD7-w-ZIzLgzXo73S4Lf0-CErhYNtPQapkkK5EaaYM',
   TAB: 'সহযোগিতার আবেদন',
   FOLDER_ID: '11I5RCEjhnbK3I8cPGW2SURSv9y0f8S89',
-  MAIL_TO: 'srijonshil2011@gmail.com',
+  MAIL_TO: 'srijonshil2011@gmail.com,chairmanofsts@gmail.com',
   MAX_PER_MIN: 10,
   MAX_PER_DAY: 80,
   MAX_PDF_BYTES: 3 * 1024 * 1024,
