@@ -43,7 +43,7 @@ var CONFIG = {
   // অনুমতি-ব্যবস্থা
   PERMIT_TAB: 'অনুমতি',
   APPROVERS: ['srijonshil2011@gmail.com', 'noagaon161271@gmail.com'],
-  SITE_URL: 'https://srijonshil2011.com',      // ইমেইলের অনুমোদন-লিংক ওয়েবসাইটের পেইজে যায় (গুগল-অ্যাকাউন্ট ঝামেলা এড়াতে)
+  SITE_URL: 'https://noagaon.github.io/newsrijon',      // ইমেইলের অনুমোদন-লিংক ওয়েবসাইটের পেইজে যায় (গুগল-অ্যাকাউন্ট ঝামেলা এড়াতে)
   WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbzTWo1I6LaAeZos36cV8hz2d1YrePtvtdgpfjtkYEhZgkrgEB33i07LHnPonAgwSLM9ew/exec',
   DONOR_VALID_DAYS: 7,             // দাতা আবেদনের অনুমোদন/বাতিল লিংক এত দিন কার্যকর থাকে (বদলাতে এই সংখ্যা বদলান)
   PERMIT_VALID_HOURS: 24,          // অনুরোধের পর এত ঘণ্টার মধ্যে অনুমোদন ও জমা দিতে হবে
