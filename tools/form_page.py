@@ -278,7 +278,7 @@ def donor_form(permit, form):
     f = f[:i] + mid + f[j:]
     for fid in ('nameBn', 'father', 'profession', 'phone'):
         f = re.sub(r'(<label for="%s">[^<]*)(</label>)' % fid, r'\1 <span class="req">*</span>\2', f, count=1)
-    f = f.replace('অনুমতি পাওয়ার পর “জমা দিন” বাটন চালু হবে।', 'শুধু লাল * চিহ্নিত ঘরগুলো পূরণ করা আবশ্যক।')
+    f = f.replace('অনুমতি পাওয়ার পর “জমা দিন” বাটন চালু হবে।', '')
     f = f.replace('জমা দিন</button>', 'জমা দিন</button>', 1)
     f = f.replace('এই মর্মে', 'এই মর্মে', 1)
     return permit + f
