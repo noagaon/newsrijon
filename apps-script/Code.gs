@@ -29,7 +29,7 @@ var CONFIG = {
     donor:   '14a9y9wRFKKEAy8XgXDJtDUlAqh-fX0r2'    // দাতা সদস্য আবেদন
   },
   TYPE_LABEL: { general: 'সাধারণ সদস্য', expat: 'প্রবাসী সদস্য', junior: 'জুনিয়র সদস্য', donor: 'দাতা সদস্য' },
-  FEES: { general: 1000, expat: 1200, junior: 100, donor: 1000 },
+  FEES: { general: 50, expat: 100, junior: 50, donor: 1000 },
   REF_DISCOUNT: 0,                                     // সূত্র/সুপারিশে কোনো ছাড় নেই
   REF_LABEL: { none: 'কোন সূত্র/সুপারিশ নেই', junior: 'জুনিয়র সদস্য ছিলাম', general: 'সাধারণ সদস্য ছিলাম', expat: 'প্রবাসী সদস্য ছিলাম', donor: 'দাতা সদস্য ছিলাম', former: 'পূর্বের সদস্য' },
   MAX_PHOTO_BYTES: 8 * 1024 * 1024,

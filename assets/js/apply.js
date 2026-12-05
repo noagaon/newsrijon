@@ -6,7 +6,7 @@
   'use strict';
 
   var CFG = window.SRIJON_CONFIG || {};
-  var FEE_NUM = { general: 1000, expat: 1200, junior: 100, donor: 1000 };
+  var FEE_NUM = { general: 50, expat: 100, junior: 50, donor: 1000 };
   var REF_DISCOUNT = 0;                                      // সূত্র/সুপারিশে কোনো ছাড় নেই
   var MEMBER_PREFIX = { general: 'STS/GM/00', expat: 'STS/OM/00', junior: 'STS/JM/00' };   // পিডিএফের সদস্য নম্বরের ঘরে (বাকি অংশ পরে হাতে/শিটে)
   var REF_LABEL = { none: 'কোন সূত্র/সুপারিশ নেই', junior: 'জুনিয়র সদস্য ছিলাম', general: 'সাধারণ সদস্য ছিলাম', expat: 'প্রবাসী সদস্য ছিলাম', donor: 'দাতা সদস্য ছিলাম', former: 'পূর্বের সদস্য' };
