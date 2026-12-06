@@ -51,7 +51,7 @@ var CONFIG = {
   PERMIT_MAX_PER_DAY: 40           // দিনে মোট অনুরোধ (ইমেইল কোটা বাঁচাতে)
 };
 
-var PERMIT_HEADERS = ['অনুরোধ আইডি', 'অনুরোধের সময়', 'নাম', 'ফোন', 'অবস্থা', 'অনুমোদনকারী', 'সিদ্ধান্তের সময়', 'ফরম নম্বর', 'ইমেইল অবস্থা', 'ডাটাবেইজ সারি', 'পিতার নাম'];
+var PERMIT_HEADERS = ['অনুরোধ আইডি', 'অনুরোধের সময়', 'নাম', 'ফোন', 'অবস্থা', 'অনুমোদনকারী', 'সিদ্ধান্তের সময়', 'ফরম নম্বর', 'ইমেইল অবস্থা', 'ডাটাবেইজ সারি', 'পিতার নাম', 'অনুমোদনের আইপি', 'অনুমোদনের ডিভাইস'];
 var ST = { PENDING: 'অপেক্ষমাণ', APPROVED: 'অনুমোদিত', REJECTED: 'বাতিল', USED: 'ব্যবহৃত', EXPIRED: 'মেয়াদোত্তীর্ণ' };
 
 var APPLY_HEADERS = [
@@ -60,7 +60,7 @@ var APPLY_HEADERS = [
   'শিক্ষাগত যোগ্যতা', 'পেশা', 'ধর্ম', 'এনআইডি', 'জন্মনিবন্ধন সনদ নম্বর', 'ফোন', 'ওয়াটসঅ্যাপ', 'ইমেইল',
   'স্থায়ী: বিভাগ', 'স্থায়ী: জেলা', 'স্থায়ী: উপজেলা/সিটি', 'স্থায়ী: থানা', 'স্থায়ী: ইউনিয়ন/পৌরসভা', 'স্থায়ী: ওয়ার্ড',
   'স্থায়ী: পোস্ট অফিস', 'স্থায়ী: গ্রাম', 'স্থায়ী: পাড়া',
-  'বর্তমান ঠিকানা', 'বর্তমান বসবাসরত দেশের নাম', 'পিডিএফ লিংক', 'অবস্থা', 'সূত্র/সুপারিশ', 'ছবি', 'ছবির লিংক', 'সূত্র/সুপারিশ প্রমাণক', 'অনুমোদনকারী', 'যাচাই কোড', 'দাতার ধরণ', 'অনুমোদনের অবস্থা', 'তালিকাভুক্তির তারিখ', 'অনুমোদন আইডি', 'সদস্যপদের তারিখ', 'সদস্যপদের অবস্থা'
+  'বর্তমান ঠিকানা', 'বর্তমান বসবাসরত দেশের নাম', 'পিডিএফ লিংক', 'অবস্থা', 'সূত্র/সুপারিশ', 'ছবি', 'ছবির লিংক', 'সূত্র/সুপারিশ প্রমাণক', 'অনুমোদনকারী', 'যাচাই কোড', 'দাতার ধরণ', 'অনুমোদনের অবস্থা', 'তালিকাভুক্তির তারিখ', 'অনুমোদন আইডি', 'সদস্যপদের তারিখ', 'সদস্যপদের অবস্থা', 'অনুমোদনের আইপি', 'অনুমোদনের ডিভাইস'
 ];
 var FEEDBACK_HEADERS = ['সময়', 'নাম', 'যোগাযোগ', 'মতামত'];
 
@@ -487,6 +487,7 @@ function decideCore_(q) {
             sh.getRange(f.row, colOf_(sh, 'অবস্থা')).setValue(verdict === 'approve' ? ST.APPROVED : ST.REJECTED);
             sh.getRange(f.row, colOf_(sh, 'অনুমোদনকারী')).setValue(CONFIG.APPROVERS[idx]);
             sh.getRange(f.row, colOf_(sh, 'সিদ্ধান্তের সময়')).setValue("'" + nowS);
+            var w = who_(q); sh.getRange(f.row, colOf_(sh, 'অনুমোদনের আইপি')).setNumberFormat('@').setValue(w.ip); sh.getRange(f.row, colOf_(sh, 'অনুমোদনের ডিভাইস')).setValue(w.dev);
             good = true;
             msg = (verdict === 'approve' ? '✔ অনুমোদন দেওয়া হয়েছে' : '✖ অনুরোধ বাতিল করা হয়েছে') + ' — ' + esc_(f.rec['নাম']) + ' (' + esc_(f.rec['ফোন']) + ')।';
           }
@@ -627,7 +628,7 @@ function submit_(d) {
       'স্থায়ী: বিভাগ': safe_(p.div, 40), 'স্থায়ী: জেলা': safe_(p.dist, 40), 'স্থায়ী: উপজেলা/সিটি': safe_(p.upa, 60), 'স্থায়ী: থানা': safe_(p.thana, 60),
       'স্থায়ী: ইউনিয়ন/পৌরসভা': safe_(p.union, 80), 'স্থায়ী: ওয়ার্ড': safe_(p.ward, 40),
       'স্থায়ী: পোস্ট অফিস': safe_(p.po, 80), 'স্থায়ী: গ্রাম': safe_(p.village, 80), 'স্থায়ী: পাড়া': safe_(p.para, 80),
-      'বর্তমান ঠিকানা': cur, 'বর্তমান বসবাসরত দেশের নাম': safe_(d.country, 60), 'পিডিএফ লিংক': '', 'অবস্থা': 'পিডিএফ অপেক্ষমাণ', 'যাচাই কোড': vcode, 'দাতার ধরণ': isDonor ? (d.donorKind === 'noagaon' ? 'নোয়াগাঁও গ্রামের' : 'অন্য গ্রাম/মহল্লা/এলাকার') : '', 'সূত্র/সুপারিশ': CONFIG.REF_LABEL[ref], 'সূত্র/সুপারিশ প্রমাণক': ref === 'none' ? '' : proof, 'অনুমোদনকারী': preq.rec['অনুমোদনকারী'], 'ছবি': '', 'ছবির লিংক': '',
+      'বর্তমান ঠিকানা': cur, 'বর্তমান বসবাসরত দেশের নাম': safe_(d.country, 60), 'পিডিএফ লিংক': '', 'অবস্থা': 'পিডিএফ অপেক্ষমাণ', 'যাচাই কোড': vcode, 'দাতার ধরণ': isDonor ? (d.donorKind === 'noagaon' ? 'নোয়াগাঁও গ্রামের' : 'অন্য গ্রাম/মহল্লা/এলাকার') : '', 'সূত্র/সুপারিশ': CONFIG.REF_LABEL[ref], 'সূত্র/সুপারিশ প্রমাণক': ref === 'none' ? '' : proof, 'অনুমোদনকারী': preq.rec['অনুমোদনকারী'], 'অনুমোদনের আইপি': preq.rec['অনুমোদনের আইপি'] || '', 'অনুমোদনের ডিভাইস': preq.rec['অনুমোদনের ডিভাইস'] || '', 'ছবি': '', 'ছবির লিংক': '',
       'অনুমোদনের অবস্থা': isDonor ? 'অনুমোদনের অপেক্ষায়' : '', 'অনুমোদন আইডি': isDonor ? did : ''
     };
     var row = appendByHeader_(sh, rec);
@@ -685,6 +686,14 @@ function resetSeqOnce_(props) {
   props.setProperty('seq_reset', RESET_SEQ_VERSION);
 }
 
+// অনুমোদনকারীর ব্রাউজার থেকে আসা আইপি ও ডিভাইসের তথ্য (ওয়েবসাইটের নিশ্চিতকরণ পেইজ পাঠায়); যাচাই করে সংক্ষেপে রাখে
+function who_(q) {
+  var ip = String(q.ip || '').trim(), ua = String(q.ua || '').replace(/[\r\n\u0000-\u001f]/g, ' ').trim(), dev = String(q.dev || '').replace(/[\r\n\u0000-\u001f]/g, ' ').trim();
+  if (!/^[0-9a-fA-F:.]{3,45}$/.test(ip)) ip = '';
+  var d = (dev ? dev.substring(0, 80) : '') + (ua ? ' | ' + ua.substring(0, 160) : '');
+  return { ip: ip, dev: d };
+}
+
 function decideDonor_(q) {
   var did = String(q.rid || ''), verdict = String(q.v || ''), idx = Number(q.u), msg, good = false;
   try {
@@ -710,6 +719,7 @@ function decideDonor_(q) {
           } else {
             var now = nowInfo_();
             sh.getRange(row, colOf_(sh, 'অনুমোদনকারী')).setValue(CONFIG.APPROVERS[idx]);
+            var w = who_(q); sh.getRange(row, colOf_(sh, 'অনুমোদনের আইপি')).setNumberFormat('@').setValue(w.ip); sh.getRange(row, colOf_(sh, 'অনুমোদনের ডিভাইস')).setValue(w.dev);
             if (verdict === 'approve') {
               var props = PropertiesService.getScriptProperties(), yy = now.year.slice(-2), key = 'dm_seq_' + yy;
               resetSeqOnce_(props);

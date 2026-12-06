@@ -30,7 +30,7 @@ var CONFIG = {
 };
 
 var HEADERS = ['রসিদ নম্বর', 'সংরক্ষণের সময়', 'তারিখ', 'সদস্য ধরণ', 'সদস্য নম্বর', 'প্রদানকারীর নাম',
-  'চাঁদার ধরণ', 'পরিমাণ (অঙ্কে)', 'পরিমাণ (কথায়)', 'প্রদানের মাধ্যম', 'অনুমোদনকারী', 'আদায়কারী', 'পিডিএফ লিংক'];
+  'চাঁদার ধরণ', 'পরিমাণ (অঙ্কে)', 'পরিমাণ (কথায়)', 'প্রদানের মাধ্যম', 'অনুমোদনকারী', 'অনুমোদনের আইপি', 'অনুমোদনের ডিভাইস', 'আদায়কারী', 'পিডিএফ লিংক'];
 var KINDS = ['নিবন্ধন ফি', 'মাসিক চাঁদা', 'বার্ষিক চাঁদা', 'বিশেষ চাঁদা', 'অফিস সংস্কার চাঁদা', 'উন্নয়ন চাঁদা', 'মিলাদ মাহফিল চাঁদা',
   'উৎসব উদযাপন চাঁদা', 'বিবাহ শুভেচ্ছা/অভিনন্দন চাঁদা', 'অন্যান্য চাঁদা'];
 var TYPES = ['সাধারণ সদস্য', 'প্রবাসী সদস্য', 'জুনিয়র সদস্য', 'দাতা সদস্য'];
@@ -58,7 +58,7 @@ function doPost(e) {
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 // ---------------------------------------------------------------- অনুমতি-ব্যবস্থা
-var PERMIT_HEADERS = ['অনুরোধ আইডি', 'অনুরোধের সময়', 'নাম', 'সদস্য নম্বর', 'চাঁদার ধরণ', 'পরিমাণ', 'মাধ্যম', 'অবস্থা', 'অনুমোদনকারী', 'সিদ্ধান্তের সময়', 'রসিদ নম্বর', 'ইমেইল অবস্থা', 'টাইমস্ট্যাম্প'];
+var PERMIT_HEADERS = ['অনুরোধ আইডি', 'অনুরোধের সময়', 'নাম', 'সদস্য নম্বর', 'চাঁদার ধরণ', 'পরিমাণ', 'মাধ্যম', 'অবস্থা', 'অনুমোদনকারী', 'সিদ্ধান্তের সময়', 'রসিদ নম্বর', 'ইমেইল অবস্থা', 'টাইমস্ট্যাম্প', 'অনুমোদনের আইপি', 'অনুমোদনের ডিভাইস'];
 var ST = { PENDING: 'অপেক্ষমাণ', APPROVED: 'অনুমোদিত', REJECTED: 'বাতিল', USED: 'ব্যবহৃত', EXPIRED: 'মেয়াদোত্তীর্ণ' };
 
 function secret_() {
@@ -76,6 +76,10 @@ function nowStr_() { return Utilities.formatDate(new Date(), 'Asia/Dhaka', 'yyyy
 function permitSheet_() {
   var ss = SpreadsheetApp.openById(CONFIG.SHEET_ID), sh = ss.getSheetByName(CONFIG.PERMIT_TAB);
   if (!sh) sh = ss.insertSheet(CONFIG.PERMIT_TAB);
+  if (sh.getLastRow() > 0) {      // আগের ট্যাবে নতুন কলাম না থাকলে শেষে যোগ
+    var hv = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+    PERMIT_HEADERS.forEach(function (h) { if (hv.indexOf(h) < 0) { sh.getRange(1, sh.getLastColumn() + 1).setValue(h).setFontWeight('bold'); hv.push(h); } });
+  }
   if (sh.getLastRow() === 0) {
     sh.getRange(1, 1, 1, PERMIT_HEADERS.length).setValues([PERMIT_HEADERS]).setFontWeight('bold').setBackground('#0b3d24').setFontColor('#ffffff');
     sh.setFrozenRows(1);
@@ -167,6 +171,14 @@ function accessStatus_(r) {
   return { ok: true, status: st === ST.APPROVED ? 'approved' : st === ST.REJECTED ? 'rejected' : st === ST.USED ? 'used' : st === ST.EXPIRED ? 'expired' : 'pending' };
 }
 
+// অনুমোদনকারীর ব্রাউজার থেকে আসা আইপি ও ডিভাইসের তথ্য (ওয়েবসাইটের নিশ্চিতকরণ পেইজ পাঠায়); যাচাই করে সংক্ষেপে রাখে
+function who_(q) {
+  var ip = String(q.ip || '').trim(), ua = String(q.ua || '').replace(/[\r\n\u0000-\u001f]/g, ' ').trim(), dev = String(q.dev || '').replace(/[\r\n\u0000-\u001f]/g, ' ').trim();
+  if (!/^[0-9a-fA-F:.]{3,45}$/.test(ip)) ip = '';
+  var d = (dev ? dev.substring(0, 80) : '') + (ua ? ' | ' + ua.substring(0, 160) : '');
+  return { ip: ip, dev: d };
+}
+
 function decideCore_(q) {
   var rid = String(q.rid || ''), verdict = String(q.v || ''), idx = Number(q.u), msg, good = false;
   try {
@@ -186,6 +198,7 @@ function decideCore_(q) {
             sh.getRange(f.row, pcol_('অবস্থা')).setValue(verdict === 'approve' ? ST.APPROVED : ST.REJECTED);
             sh.getRange(f.row, pcol_('অনুমোদনকারী')).setValue(CONFIG.APPROVERS[idx]);
             sh.getRange(f.row, pcol_('সিদ্ধান্তের সময়')).setValue("'" + nowStr_());
+            var w = who_(q); sh.getRange(f.row, pcol_('অনুমোদনের আইপি')).setNumberFormat('@').setValue(w.ip); sh.getRange(f.row, pcol_('অনুমোদনের ডিভাইস')).setValue(w.dev);
             good = true;
             msg = (verdict === 'approve' ? '✔ অনুমোদন দেওয়া হয়েছে' : '✖ অনুরোধ বাতিল করা হয়েছে') + ' — ' + esc_(f.rec['নাম']) + ' (' + esc_(f.rec['পরিমাণ']) + ' টাকা)।';
           }
@@ -219,7 +232,7 @@ function authorized_(r, d) {
   var q = f.rec;
   if (safe_(d.name, 100) !== String(q['নাম']) || safe_(d.kind, 100) !== String(q['চাঁদার ধরণ']) || safe_(d.method, 40) !== String(q['মাধ্যম']) ||
       amountOnly_(d.amount) !== String(q['পরিমাণ']) || safe_(d.memberNo, 30) !== String(q['সদস্য নম্বর'])) return { ok: false, error: 'changed' };
-  return { ok: true, approver: String(q['অনুমোদনকারী']), row: f.row };
+  return { ok: true, approver: String(q['অনুমোদনকারী']), ip: String(q['অনুমোদনের আইপি'] || ''), dev: String(q['অনুমোদনের ডিভাইস'] || ''), row: f.row };
 }
 
 function sheet_() {
@@ -275,7 +288,7 @@ function save_(r) {
       'রসিদ নম্বর': "'" + no, 'সংরক্ষণের সময়': "'" + Utilities.formatDate(new Date(), 'Asia/Dhaka', 'yyyy-MM-dd HH:mm:ss'),
       'তারিখ': "'" + date, 'সদস্য ধরণ': type, 'সদস্য নম্বর': safe_(d.memberNo, 30), 'প্রদানকারীর নাম': name,
       'চাঁদার ধরণ': safe_(d.kind, 100), 'পরিমাণ (অঙ্কে)': Number(amount), 'পরিমাণ (কথায়)': safe_(d.words, 120),
-      'প্রদানের মাধ্যম': safe_(d.method, 40), 'অনুমোদনকারী': auth.approver || '', 'আদায়কারী': safe_(d.collector, 40)
+      'প্রদানের মাধ্যম': safe_(d.method, 40), 'অনুমোদনকারী': auth.approver || '', 'অনুমোদনের আইপি': auth.ip || '', 'অনুমোদনের ডিভাইস': auth.dev || '', 'আদায়কারী': safe_(d.collector, 40)
     };
     sh.appendRow(head.map(function (h) { return rec.hasOwnProperty(h) ? rec[h] : ''; }));
     var ps = permitSheet_();
