@@ -66,12 +66,14 @@ var FEEDBACK_HEADERS = ['সময়', 'নাম', 'যোগাযোগ', '�
 
 // ---------------------------------------------------------------- প্রবেশদ্বার
 function doGet(e) {
+  renameTabsOnce_();
   var q = (e && e.parameter) || {};
   if (q.a === 'decide') return decidePage_(q);
   return json_({ ok: true, service: 'srijonshil-website', time: new Date().toISOString() });
 }
 
 function doPost(e) {
+  renameTabsOnce_();
   try {
     var req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     switch (req.action) {
@@ -835,6 +837,17 @@ function savePhoto_(req) {
 }
 
 // ---------------------------------------------------------------- অনুমতি ও ফোল্ডার পরীক্ষা (এডিটরে একবার Run করুন)
+// ট্যাবের নাম বদল ("আবেদন" → "সদস্য আবেদন") নতুন সংস্করণ চালুর পর প্রথম অনুরোধেই একবার হয়ে যায়
+function renameTabsOnce_() {
+  try {
+    var props = PropertiesService.getScriptProperties();
+    if (props.getProperty('tabs_renamed') === 'v1') return;
+    var ss = SpreadsheetApp.openById(CONFIG.SHEET_ID), old = ss.getSheetByName('আবেদন');
+    if (old && !ss.getSheetByName(CONFIG.APPLY_TAB)) old.setName(CONFIG.APPLY_TAB);
+    props.setProperty('tabs_renamed', 'v1');
+  } catch (e) { console.error('tab rename failed: ' + (e && e.message)); }
+}
+
 function setup() {
   SpreadsheetApp.openById(CONFIG.SHEET_ID).getName();
   sheet_(CONFIG.APPLY_TAB, APPLY_HEADERS);
