@@ -601,6 +601,7 @@ function submit_(d) {
 
     // ক্রমিক ফরম নম্বর: STS-২০২৬-০০৩৪, সাল বদলালেও ক্রম চলতে থাকে (STS-২০২৭-০০৩৫); দাতা: STS/D-00001 (বছরহীন, আলাদা ধারা)
     var props = PropertiesService.getScriptProperties();
+    resetSeqOnce_(props);
     var key = isDonor ? 'seqd_all' : 'seq_all';
     var last = props.getProperty(key);
     if (last === null && !isDonor) {      // প্রথমবার: আগের বছরভিত্তিক ক্রমের সর্বোচ্চ থেকে চালিয়ে যায়
@@ -671,6 +672,15 @@ function mailDonorApprovers_(did, formNo, rec, fee, tsStr) {
       });
     } catch (err) { console.error('donor mail failed for ' + email + ': ' + (err && err.message)); }
   });
+}
+
+// ফরম নম্বরের ক্রম একবার ১ থেকে শুরু করে (RESET_SEQ_VERSION বদলালে আবার একবার শূন্য হয়)
+var RESET_SEQ_VERSION = 'v1';
+function resetSeqOnce_(props) {
+  if (props.getProperty('seq_reset') === RESET_SEQ_VERSION) return;
+  var all = props.getProperties();
+  Object.keys(all).forEach(function (k) { if (/^seq_(all|\d{4})$/.test(k) || k === 'seqd_all' || /^seqd_\d{4}$/.test(k)) props.deleteProperty(k); });
+  props.setProperty('seq_reset', RESET_SEQ_VERSION);
 }
 
 function decideDonor_(q) {

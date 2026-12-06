@@ -94,6 +94,7 @@ function submit_(r) {
   lock.waitLock(30000);
   try {
     var yy = Utilities.formatDate(new Date(), 'Asia/Dhaka', 'yy'), props = PropertiesService.getScriptProperties();
+    if (props.getProperty('seq_reset') !== 'v1') { Object.keys(props.getProperties()).forEach(function (k) { if (/^hp_/.test(k)) props.deleteProperty(k); }); props.setProperty('seq_reset', 'v1'); }      // একবার ১ থেকে শুরু
     var seq = Number(props.getProperty('hp_' + yy) || 0) + 1;
     props.setProperty('hp_' + yy, String(seq));
     var no = 'HLP-' + yy + '/' + ('0000' + seq).slice(-4);
