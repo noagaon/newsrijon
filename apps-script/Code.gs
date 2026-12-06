@@ -675,11 +675,11 @@ function mailDonorApprovers_(did, formNo, rec, fee, tsStr) {
 }
 
 // ফরম নম্বরের ক্রম একবার ১ থেকে শুরু করে (RESET_SEQ_VERSION বদলালে আবার একবার শূন্য হয়)
-var RESET_SEQ_VERSION = 'v1';
+var RESET_SEQ_VERSION = 'v2';      // v2: দাতা সদস্য নম্বর (STS/DM/..) ক্রমও শূন্য
 function resetSeqOnce_(props) {
   if (props.getProperty('seq_reset') === RESET_SEQ_VERSION) return;
   var all = props.getProperties();
-  Object.keys(all).forEach(function (k) { if (/^seq_(all|\d{4})$/.test(k) || k === 'seqd_all' || /^seqd_\d{4}$/.test(k)) props.deleteProperty(k); });
+  Object.keys(all).forEach(function (k) { if (/^seq_(all|\d{4})$/.test(k) || k === 'seqd_all' || /^seqd_\d{4}$/.test(k) || /^dm_seq_\d{2}$/.test(k)) props.deleteProperty(k); });
   props.setProperty('seq_reset', RESET_SEQ_VERSION);
 }
 
@@ -710,6 +710,7 @@ function decideDonor_(q) {
             sh.getRange(row, colOf_(sh, 'অনুমোদনকারী')).setValue(CONFIG.APPROVERS[idx]);
             if (verdict === 'approve') {
               var props = PropertiesService.getScriptProperties(), yy = now.year.slice(-2), key = 'dm_seq_' + yy;
+              resetSeqOnce_(props);
               var seq = Number(props.getProperty(key) || 0) + 1;
               props.setProperty(key, String(seq));
               var no = 'STS/DM/' + yy + '-' + ('0000' + seq).slice(-4);       // অনুমোদনের ক্রমে: যার আবেদন আগে অনুমোদন হবে তার নম্বর আগে
