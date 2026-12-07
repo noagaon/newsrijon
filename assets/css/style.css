@@ -342,7 +342,7 @@ small.inl{font-weight:400;color:#555}
 .rc-cut { text-align: center; font-size: 13px; color: #6b7a71; border-top: 2px dashed #8a998f; line-height: 0; margin: 2px 0; }
 .rc-cut span { background: var(--bg); padding: 0 10px; position: relative; top: -1px; }
 .rcpt { position: relative; background: #fff; color: #000; aspect-ratio: 576 / 259.2; width: 100%; border: .45cqw solid #000; outline: .2cqw solid #000; outline-offset: -1.5cqw; overflow: hidden; font-size: 1.65cqw; line-height: 1.25; }
-.rcpt::before { content: ""; position: absolute; left: 50%; top: 56%; width: 36cqw; aspect-ratio: 900 / 1035; transform: translate(-50%, -50%); background: url(../assets/img/logo.webp) center / contain no-repeat; opacity: .10; pointer-events: none; }
+.rcpt::before { content: ""; position: absolute; left: 50%; top: 56%; width: 36cqw; aspect-ratio: 900 / 1035; transform: translate(-50%, -50%); background: url(../img/logo.webp) center / contain no-repeat; opacity: .10; pointer-events: none; }
 .rc-head { position: absolute; left: 1.5cqw; right: 1.5cqw; top: 1.5cqw; height: 14.1cqw; background: #e2efda; border-bottom: .15cqw solid #000; text-align: center; }
 .rc-bism { position: absolute; top: .55cqw; left: 0; right: 0; font-size: 1.6cqw; font-weight: 500; }
 .rc-logo { position: absolute; left: 1.8cqw; top: .9cqw; width: 9cqw; height: auto; }
