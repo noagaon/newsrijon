@@ -156,6 +156,7 @@ def head(title, root, desc=None, is_home=False):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="google-site-verification" content="Vs2uoeB3lakhz_L36vutvoIVgwLYfNYPYOd51QUZBiM" />
 <title>%(title)s</title>
 <meta name="description" content="%(desc)s">
 <meta name="theme-color" content="#0b3d24">
