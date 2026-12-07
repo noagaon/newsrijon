@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /pages/account.html
+Disallow: /pages/decide.html
+Disallow: /pages/member-card.html
+Disallow: /pages/mysrijon-account.html
+Disallow: /pages/mysrijon-login.html
+Disallow: /pages/mysrijon-signup.html
+Disallow: /pages/mysrijon.html
+Disallow: /pages/verify.html
+Disallow: /admin/
+
+Sitemap: https://noagaon.github.io/srijonshil2011.com/sitemap.xml

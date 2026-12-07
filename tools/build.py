@@ -296,6 +296,24 @@ def build_pages():
     write('pages/member-card.html', html.replace('</head>', '<meta name="robots" content="noindex,nofollow">\n</head>', 1))
 
 
+SITE_BASE = 'https://noagaon.github.io/srijonshil2011.com'      # সাইটম্যাপের মূল ঠিকানা (ডোমেইন চালু হলে এখানে বদলান)
+PRIVATE_PAGES = {'decide.html', 'account.html', 'mysrijon.html', 'mysrijon-account.html', 'mysrijon-login.html', 'mysrijon-signup.html', 'verify.html', 'member-card.html'}      # সার্চে আসার দরকার নেই
+
+
+def build_sitemap():
+    import glob, datetime
+    today = datetime.date.today().isoformat()
+    urls = [SITE_BASE + '/index.html']
+    for f in sorted(glob.glob(os.path.join(ROOT, 'pages', '*.html'))):
+        name = os.path.basename(f)
+        if name not in PRIVATE_PAGES:
+            urls.append(SITE_BASE + '/pages/' + name)
+    xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(
+        '  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n' % (u, today) for u in urls) + '</urlset>\n'
+    write('sitemap.xml', xml)
+    write('robots.txt', 'User-agent: *\nAllow: /\n' + ''.join('Disallow: /pages/%s\n' % n for n in sorted(PRIVATE_PAGES)) + 'Disallow: /admin/\n\nSitemap: %s/sitemap.xml\n' % SITE_BASE)
+
+
 def bust_cache():
     """প্রতিটি পেইজে assets/js ও assets/css লিংকে ফাইলের হ্যাশ (?v=) বসায়, যাতে ব্রাউজার পুরনো স্ক্রিপ্ট না দেখায়"""
     import hashlib, glob
@@ -317,5 +335,6 @@ if __name__ == '__main__':
     build_home()
     build_pages()
     build_search_index()
+    build_sitemap()
     bust_cache()
     print('OK: index.html +', len(MENU), 'pages')
