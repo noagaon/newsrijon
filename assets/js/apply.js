@@ -142,10 +142,10 @@
   function syncReference() {
     var t = val('memberType'), sel = $('reference');
     Array.prototype.forEach.call(sel.options, function (o) {
-      var off = (o.value !== 'none' && o.value === t) || (o.value === 'former' && t !== 'general');   // "পূর্বের সদস্য" শুধু সাধারণ সদস্যের জন্য
+      var off = (o.value !== 'none' && o.value === t) || (o.value === 'former' && t !== 'general' && t !== 'junior');   // "পূর্বের সদস্য" শুধু সাধারণ ও জুনিয়র সদস্যের জন্য
       o.hidden = off; o.disabled = off;
     });
-    if ((sel.value !== 'none' && sel.value === t) || (sel.value === 'former' && t !== 'general')) { sel.value = 'none'; $('refProofWrap').hidden = true; $('refProof').value = ''; }
+    if ((sel.value !== 'none' && sel.value === t) || (sel.value === 'former' && t !== 'general' && t !== 'junior')) { sel.value = 'none'; $('refProofWrap').hidden = true; $('refProof').value = ''; }
   }
   function syncFee() {
     var t = val('memberType'), r = val('reference');

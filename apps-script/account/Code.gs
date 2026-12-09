@@ -394,7 +394,7 @@ function roster_() {      // [নাম, নম্বর, তারিখ, ধ�
     if (!no || !dt) return;      // নম্বর ও তারিখ — দুটিই কর্তৃপক্ষ শিটে বসালে তবেই তালিকায় নাম ওঠে
     if (/বাতিল/.test(cell_(t, row, 'অবস্থা'))) return;
     var label = typeLabel_(cell_(t, row, 'সদস্য ধরণ')); if (!label) return;
-    out.push([normName_(cell_(t, row, 'নাম (বাংলা)')), no, dt, label, i, cell_(t, row, 'সদস্যপদের অবস্থা').trim()]);
+    out.push([normName_(cell_(t, row, 'নাম (বাংলা)')), no, dt, label, i, cell_(t, row, 'সদস্যের অবস্থা').trim()]);
   });
   return (_roster = out);
 }
@@ -519,7 +519,7 @@ function verifyMember_(r) {
   for (var i = t.rows.length - 1; i >= 0; i--) if (cell_(t, t.rows[i], 'ফরম নম্বর') === f) { a = { t: t, row: t.rows[i] }; break; }
   var code = a ? cell_(a.t, a.row, 'যাচাই কোড').trim().toLowerCase() : '';
   if (!a || !code || code.indexOf(k) !== 0) return { ok: false, error: 'invalid' };      // ছোট লিংকে কোডের প্রথম ৭ অক্ষরই থাকে
-  var no = cell_(a.t, a.row, 'সদস্য নম্বর').trim(), ro = no && rosterOf_(no), st = cell_(a.t, a.row, 'অবস্থা'), ov = cell_(a.t, a.row, 'সদস্যপদের অবস্থা').trim();
+  var no = cell_(a.t, a.row, 'সদস্য নম্বর').trim(), ro = no && rosterOf_(no), st = cell_(a.t, a.row, 'অবস্থা'), ov = cell_(a.t, a.row, 'সদস্যের অবস্থা').trim();
   var out = { ok: true, formNo: f, name: normName_(cell_(a.t, a.row, 'নাম (বাংলা)')), type: cell_(a.t, a.row, 'সদস্য ধরণ'), no: '', date: '', photo: '', kind: 'applicant', status: /বাতিল/.test(st) ? 'বাতিল' : 'আবেদন জমা হয়েছে — অনুমোদনের অপেক্ষায়' };
   if (ro && !/বাতিল/.test(st)) {      // অনুমোদিত সদস্য: নম্বর, তারিখ ও ছবি দেখায়
     out.kind = 'member'; out.no = ro[1]; out.date = ro[2]; out.type = ro[3] || out.type; out.name = ro[0] || out.name; out.status = 'সক্রিয়';
@@ -528,7 +528,7 @@ function verifyMember_(r) {
   var das = cell_(a.t, a.row, 'অনুমোদনের অবস্থা');      // দাতা আবেদন ট্যাব
   if (das === 'অনুমোদিত') { out.kind = 'member'; out.no = no; out.date = cell_(a.t, a.row, 'তালিকাভুক্তির তারিখ'); out.status = 'অনুমোদিত দাতা সদস্য'; }
   else if (das === 'বাতিল') out.status = 'বাতিল';
-  if (ov) out.status = ov;      // ঐচ্ছিক কলাম "সদস্যপদের অবস্থা": স্থগিত / বাতিল ইত্যাদি লিখলে সেটাই দেখায়
+  if (ov) out.status = ov;      // কলাম "সদস্যের অবস্থা" (Active/Inactive): স্থগিত / বাতিল ইত্যাদি লিখলে সেটাই দেখায়
   return out;
 }
 

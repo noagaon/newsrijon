@@ -63,12 +63,12 @@ function addrCells_(pre, a, rec) {
 
 // "সদস্য আবেদন" ট্যাব: শুধু সাধারণ / প্রবাসী / জুনিয়র সদস্যের আবেদন ও সংশ্লিষ্ট তথ্য
 var APPLY_HEADERS = [
-  'ফরম নম্বর', 'জমার সময়', 'সদস্য ধরণ', 'নিবন্ধন ফি (টাকা)', 'সদস্য নম্বর', 'সদস্যপদ লাভের তারিখ',
+  'ফরম নম্বর', 'জমার সময়', 'সদস্য ধরণ', 'নিবন্ধন ফি (টাকা)', 'সদস্য নম্বর', 'সদস্যপদ লাভের তারিখ', 'সদস্যের অবস্থা',
   'নাম (বাংলা)', 'নাম (ইংরেজি)', 'পিতার নাম', 'মাতার নাম', 'জন্ম তারিখ', 'লিঙ্গ', 'রক্ত গ্রুপ',
   'শিক্ষাগত যোগ্যতা', 'পেশা', 'ধর্ম', 'এনআইডি', 'জন্মনিবন্ধন সনদ নম্বর', 'ফোন', 'ওয়াটসঅ্যাপ', 'ইমেইল'
 ].concat(addrHeaders_('স্থায়ী'), ['বর্তমান ঠিকানা'], addrHeaders_('বর্তমান'), [
   'বর্তমান: বিদেশের ঠিকানা', 'বর্তমান বসবাসরত দেশের নাম', 'পিডিএফ লিংক', 'অবস্থা', 'সূত্র/সুপারিশ', 'সূত্র/সুপারিশ প্রমাণক', 'ছবি', 'ছবির লিংক',
-  'যাচাই কোড', 'অনুমোদনকারী', 'অনুমোদনের আইপি', 'অনুমোদনের ডিভাইস', 'সদস্যপদের অবস্থা'
+  'যাচাই কোড', 'অনুমোদনকারী', 'অনুমোদনের আইপি', 'অনুমোদনের ডিভাইস'
 ]);
 var FEEDBACK_HEADERS = ['সময়', 'নাম', 'যোগাযোগ', 'মতামত'];
 
@@ -125,7 +125,7 @@ function sheet_(name, headers) {
     var have = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
     // নাম বদলানো কলাম: পুরোনো হেডার থাকলে জায়গায়ই নতুন নাম বসে (ডেটা নড়ে না)
     var RENAMES = { 'রেফারেন্স': 'সূত্র/সুপারিশ', 'রেফারেন্স প্রমাণক': 'সূত্র/সুপারিশ প্রমাণক', 'দেশ': 'বর্তমান বসবাসরত দেশের নাম',
-      'সদস্যপদের তারিখ': 'সদস্যপদ লাভের তারিখ', 'স্থায়ী: ওয়ার্ড': 'স্থায়ী: ওয়ার্ড (পুরোনো)' };
+      'সদস্যপদের তারিখ': 'সদস্যপদ লাভের তারিখ', 'সদস্যপদের অবস্থা': 'সদস্যের অবস্থা', 'স্থায়ী: ওয়ার্ড': 'স্থায়ী: ওয়ার্ড (পুরোনো)' };
     have.forEach(function (h, i) {
       if (RENAMES[h] && (headers.indexOf(RENAMES[h]) >= 0 || /পুরোনো\)$/.test(RENAMES[h])) && have.indexOf(RENAMES[h]) < 0) {
         sh.getRange(1, i + 1).setValue(RENAMES[h]);
@@ -143,10 +143,12 @@ function sheet_(name, headers) {
       if (TEXT_COLS.indexOf(h) >= 0) sh.getRange(2, at + 1, Math.max(1, sh.getMaxRows() - 1), 1).setNumberFormat('@');
     });
     // আগের "সদস্যপদের তারিখ" কলামটি নতুন নামে থেকে গেলে সেটি "সদস্য নম্বর"-এর ঠিক পাশে সরিয়ে আনে
-    var di = have.indexOf('সদস্যপদ লাভের তারিখ'), ni = have.indexOf('সদস্য নম্বর');
-    if (di >= 0 && ni >= 0 && di !== ni + 1 && headers.indexOf('সদস্যপদ লাভের তারিখ') >= 0) {
-      try { sh.moveColumns(sh.getRange(1, di + 1, 1, 1), ni + 2); } catch (e) { console.error('move column failed: ' + (e && e.message)); }
-    }
+    [['সদস্যপদ লাভের তারিখ', 'সদস্য নম্বর'], ['সদস্যের অবস্থা', 'সদস্যপদ লাভের তারিখ']].forEach(function (pr) {
+      var di = have.indexOf(pr[0]), ni = have.indexOf(pr[1]);
+      if (di >= 0 && ni >= 0 && di !== ni + 1 && headers.indexOf(pr[0]) >= 0) {
+        try { sh.moveColumns(sh.getRange(1, di + 1, 1, 1), ni + 2); have.splice(di, 1); have.splice(di > ni ? ni + 1 : ni, 0, pr[0]); } catch (e) { console.error('move column failed: ' + (e && e.message)); }
+      }
+    });
   }
   return sh;
 }
@@ -541,7 +543,7 @@ function submit_(d) {
   var ref = String(d.reference || 'none');
   if (!CONFIG.REF_LABEL[ref]) return { ok: false, error: 'invalid reference' };
   if (ref === type) return { ok: false, error: 'reference not allowed for this type' };
-  if (ref === 'former' && type !== 'general') return { ok: false, error: 'reference not allowed for this type' };
+  if (ref === 'former' && type !== 'general' && type !== 'junior') return { ok: false, error: 'reference not allowed for this type' };
   var proof = safe_(d.referenceProof, 120);
   if (ref !== 'none' && !proof) return { ok: false, error: 'reference proof required' };
   var fee = ref === 'former' ? 10 : Math.round(CONFIG.FEES[type] * (ref === 'none' ? 1 : 1 - CONFIG.REF_DISCOUNT));      // পূর্বের সদস্য: ১০ টাকা (পূর্বে পরিশোধিত)
@@ -614,7 +616,7 @@ function submit_(d) {
     var ex = !!(d.cur && d.cur.foreign);                       // প্রবাসী: বর্তমান ঠিকানা বিদেশের
     var same = !ex && !!d.addrSame;
     var rec = {
-      'ফরম নম্বর': formNo, 'জমার সময়': t.sheet, 'সদস্য ধরণ': CONFIG.TYPE_LABEL[type], 'নিবন্ধন ফি (টাকা)': fee, 'সদস্য নম্বর': '', 'সদস্যপদ লাভের তারিখ': '',
+      'ফরম নম্বর': formNo, 'জমার সময়': t.sheet, 'সদস্য ধরণ': CONFIG.TYPE_LABEL[type], 'নিবন্ধন ফি (টাকা)': fee, 'সদস্য নম্বর': '', 'সদস্যপদ লাভের তারিখ': '', 'সদস্যের অবস্থা': '',
       'নাম (বাংলা)': safe_(d.nameBn, 100), 'নাম (ইংরেজি)': safe_(d.nameEn, 100), 'পিতার নাম': safe_(d.father, 100), 'মাতার নাম': safe_(d.mother, 100),
       'জন্ম তারিখ': safe_(d.dob, 12), 'লিঙ্গ': safe_(d.gender, 10), 'রক্ত গ্রুপ': safe_(d.blood, 20),
       'শিক্ষাগত যোগ্যতা': safe_(d.education, 80), 'পেশা': safe_(d.profession, 80), 'ধর্ম': safe_(d.religion, 40),
