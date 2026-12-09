@@ -647,7 +647,7 @@ function submit_(d) {
 
 
 // ফরম নম্বরের ক্রম একবার ১ থেকে শুরু করে (RESET_SEQ_VERSION বদলালে আবার একবার শূন্য হয়)
-var RESET_SEQ_VERSION = 'v2';      // (আগেই একবার শূন্য করা হয়েছে; ভবিষ্যতে আবার শূন্য করতে চাইলে এই সংখ্যা বদলান)
+var RESET_SEQ_VERSION = 'v3';      // (v3: আবার ১ থেকে; আগের বার শূন্য করা হয়েছিল; ভবিষ্যতে আবার শূন্য করতে চাইলে এই সংখ্যা বদলান)
 function resetSeqOnce_(props) {
   if (props.getProperty('seq_reset') === RESET_SEQ_VERSION) return;
   var all = props.getProperties();

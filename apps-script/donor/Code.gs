@@ -34,6 +34,7 @@ var CONFIG = {
   DONOR_VALID_DAYS: 7              // অনুমোদন/বাতিল লিংক এত দিন কার্যকর থাকে
 };
 
+var RESET_SEQ_VERSION = 'v1';      // বদলালে ফরম নম্বর (STS/D-…) আবার একবার ১ থেকে শুরু হয়
 var ADDR_PARTS = ['বিভাগ', 'জেলা', 'উপজেলা/সিটি', 'ওয়ার্ড নম্বর (সিটি কর্পোরেশন)', 'থানা', 'ইউনিয়ন/পৌরসভা', 'ওয়ার্ড নম্বর (ইউনিয়ন/পৌরসভা)', 'পোস্ট অফিস', 'গ্রাম', 'পাড়া'];
 function addrHeaders_(pre) { return ADDR_PARTS.map(function (x) { return pre + ': ' + x; }); }
 function addrCells_(pre, a, rec) {
@@ -340,6 +341,7 @@ function submit_(d) {
 
     // ক্রমিক ফরম নম্বর: STS/D-00001 (বছরহীন)
     var props = PropertiesService.getScriptProperties();
+    if (props.getProperty('seq_reset') !== RESET_SEQ_VERSION) { props.deleteProperty('seqd_all'); props.setProperty('seq_reset', RESET_SEQ_VERSION); }      // একবার ১ থেকে শুরু
     var seq = Number(props.getProperty('seqd_all') || 0) + 1;
     props.setProperty('seqd_all', String(seq));
     var formNo = 'STS/D-' + ('00000' + seq).slice(-5);
