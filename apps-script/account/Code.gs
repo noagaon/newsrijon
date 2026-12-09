@@ -368,8 +368,8 @@ var PROFILE_GROUPS = [
   ['সদস্যপদ', ['ফরম নম্বর', 'জমার সময়', 'সদস্য ধরণ', 'সদস্য নম্বর', 'নিবন্ধন ফি (টাকা)', 'অবস্থা', 'সূত্র/সুপারিশ']],
   ['ব্যক্তিগত তথ্য', ['নাম (বাংলা)', 'নাম (ইংরেজি)', 'পিতার নাম', 'মাতার নাম', 'জন্ম তারিখ', 'লিঙ্গ', 'রক্ত গ্রুপ', 'শিক্ষাগত যোগ্যতা', 'পেশা', 'ধর্ম', 'এনআইডি', 'জন্মনিবন্ধন সনদ নম্বর']],
   ['যোগাযোগ', ['ফোন', 'ওয়াটসঅ্যাপ', 'ইমেইল']],
-  ['স্থায়ী ঠিকানা', ['স্থায়ী: বিভাগ', 'স্থায়ী: জেলা', 'স্থায়ী: উপজেলা/সিটি', 'স্থায়ী: থানা', 'স্থায়ী: ইউনিয়ন/পৌরসভা', 'স্থায়ী: ওয়ার্ড', 'স্থায়ী: পোস্ট অফিস', 'স্থায়ী: গ্রাম', 'স্থায়ী: পাড়া']],
-  ['বর্তমান ঠিকানা', ['বর্তমান ঠিকানা', 'বর্তমান বসবাসরত দেশের নাম']]
+  ['স্থায়ী ঠিকানা', ['স্থায়ী: বিভাগ', 'স্থায়ী: জেলা', 'স্থায়ী: উপজেলা/সিটি', 'স্থায়ী: থানা', 'স্থায়ী: ওয়ার্ড নম্বর (সিটি কর্পোরেশন)', 'স্থায়ী: ইউনিয়ন/পৌরসভা', 'স্থায়ী: ওয়ার্ড নম্বর (ইউনিয়ন/পৌরসভা)', 'স্থায়ী: পোস্ট অফিস', 'স্থায়ী: গ্রাম', 'স্থায়ী: পাড়া']],
+  ['বর্তমান ঠিকানা', ['বর্তমান ঠিকানা', 'বর্তমান: বিভাগ', 'বর্তমান: জেলা', 'বর্তমান: উপজেলা/সিটি', 'বর্তমান: ওয়ার্ড নম্বর (সিটি কর্পোরেশন)', 'বর্তমান: থানা', 'বর্তমান: ইউনিয়ন/পৌরসভা', 'বর্তমান: ওয়ার্ড নম্বর (ইউনিয়ন/পৌরসভা)', 'বর্তমান: পোস্ট অফিস', 'বর্তমান: গ্রাম', 'বর্তমান: পাড়া', 'বর্তমান: বিদেশের ঠিকানা', 'বর্তমান বসবাসরত দেশের নাম']]
 ];
 var MASKED = { 'এনআইডি': 4, 'জন্মনিবন্ধন সনদ নম্বর': 4 };
 
@@ -390,30 +390,27 @@ function roster_() {      // [নাম, নম্বর, তারিখ, ধ�
   if (_roster) return _roster;
   var t = readSheet_(CONFIG.MAIN_SHEET_ID, CONFIG.APPLY_TAB), out = [];
   t.rows.forEach(function (row, i) {
-    var no = cell_(t, row, 'সদস্য নম্বর').trim(); if (!no) return;
+    var no = cell_(t, row, 'সদস্য নম্বর').trim(), dt = cell_(t, row, 'সদস্যপদ লাভের তারিখ').trim();
+    if (!no || !dt) return;      // নম্বর ও তারিখ — দুটিই কর্তৃপক্ষ শিটে বসালে তবেই তালিকায় নাম ওঠে
     if (/বাতিল/.test(cell_(t, row, 'অবস্থা'))) return;
     var label = typeLabel_(cell_(t, row, 'সদস্য ধরণ')); if (!label) return;
-    out.push([normName_(cell_(t, row, 'নাম (বাংলা)')), no, cell_(t, row, 'সদস্যপদের তারিখ').trim(), label, i, cell_(t, row, 'সদস্যপদের অবস্থা').trim()]);
+    out.push([normName_(cell_(t, row, 'নাম (বাংলা)')), no, dt, label, i, cell_(t, row, 'সদস্যপদের অবস্থা').trim()]);
   });
   return (_roster = out);
 }
 function rosterOf_(no) { var R = roster_(); for (var j = 0; j < R.length; j++) if (noEq_(R[j][1], no)) return R[j]; return null; }
 
-// সদস্য নম্বর বসানো সারিগুলোর জন্য: তারিখ বসায় ও অ্যাকাউন্ট খোলে (ইউজারনেম = এনআইডি/জন্মনিবন্ধন নম্বর, পাসওয়ার্ড = DEFAULT_PW)।
+// সদস্য নম্বর বসানো সারিগুলোর জন্য: অ্যাকাউন্ট খোলে (ইউজারনেম = এনআইডি/জন্মনিবন্ধন নম্বর, পাসওয়ার্ড = DEFAULT_PW)।
 // onlyUser দিলে শুধু ওই ইউজারনেমের জন্য (লগইনের সময়); না দিলে সবার জন্য (প্রতি ৫ মিনিটের ট্রিগার)।
 function syncMembers_(onlyUser) {
   var lock = LockService.getScriptLock(); if (!lock.tryLock(onlyUser ? 15000 : 5000)) return 0;
   try {
     var t = readSheet_(CONFIG.MAIN_SHEET_ID, CONFIG.APPLY_TAB); if (!t.sh || !t.rows.length) return 0;
-    var dcol = t.head.indexOf('সদস্যপদের তারিখ');
-    if (dcol < 0) { dcol = t.head.length; t.sh.getRange(1, dcol + 1).setValue('সদস্যপদের তারিখ').setFontWeight('bold'); t.head.push('সদস্যপদের তারিখ'); }
-    var today = Utilities.formatDate(new Date(), 'Asia/Dhaka', 'dd.MM.yyyy');
     var acc = accSheet_(), have = {}, users = {}, made = 0;
     if (acc.getLastRow() > 1) acc.getRange(2, 1, acc.getLastRow() - 1, ACC_HEADERS.length).getValues().forEach(function (v) { have[normNo_(v[C.NO])] = 1; users[normUser_(v[C.USER])] = 1; });
     t.rows.forEach(function (row, i) {
       var no = cell_(t, row, 'সদস্য নম্বর').trim();
-      if (!no || /বাতিল/.test(cell_(t, row, 'অবস্থা')) || !typeLabel_(cell_(t, row, 'সদস্য ধরণ'))) return;
-      if (!onlyUser && !cell_(t, row, 'সদস্যপদের তারিখ').trim()) { t.sh.getRange(i + 2, dcol + 1).setNumberFormat('@').setValue(today); _roster = null; }
+      if (!no || !cell_(t, row, 'সদস্যপদ লাভের তারিখ').trim() || /বাতিল/.test(cell_(t, row, 'অবস্থা')) || !typeLabel_(cell_(t, row, 'সদস্য ধরণ'))) return;
       if (have[normNo_(no)]) return;
       var user = normNid_(cell_(t, row, 'এনআইডি')) || normNid_(cell_(t, row, 'জন্মনিবন্ধন সনদ নম্বর'));
       if (onlyUser && user !== onlyUser) return;

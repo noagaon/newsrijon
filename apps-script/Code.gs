@@ -18,18 +18,15 @@
 var CONFIG = {
   SHEET_ID: '1uEdRCRK61ZWU7If9S-YSXMErZdBXpxQfnocQQtNR9PU',
   APPLY_TAB: 'সদস্য আবেদন',      // আগে ট্যাবের নাম "আবেদন" ছিল; পুরোনো নাম থাকলে নিজে বদলে যায়
-  DONOR_TAB: 'প্রাথমিক দাতা আবেদন ফরম',      // দাতা নিবন্ধন ফরমের সব আবেদন (সব তথ্যসহ)
-  DONOR_MEMBERS_TAB: 'দাতা সদস্য তালিকা',    // অনুমোদিত আবেদনগুলো (সব তথ্য ও অনুমোদনকারীসহ)
   FEEDBACK_TAB: 'মতামত',
   TZ: 'Asia/Dhaka',
   FOLDERS: {
     general: '1RcVjODbiFiGRNYTU1T8Q8rFUnyOIGAGl',   // সাধারণ সদস্য আবেদন
     expat:   '1I7Tj1BccscidBRAsv69MkWaICQAchIhy',   // প্রবাসী সদস্য আবেদন
-    junior:  '1O20AEYseF31P-_p95xutPYJlWo5HKb7I',   // জুনিয়র সদস্য আবেদন
-    donor:   '14a9y9wRFKKEAy8XgXDJtDUlAqh-fX0r2'    // দাতা সদস্য আবেদন
+    junior:  '1O20AEYseF31P-_p95xutPYJlWo5HKb7I'    // জুনিয়র সদস্য আবেদন
   },
-  TYPE_LABEL: { general: 'সাধারণ সদস্য', expat: 'প্রবাসী সদস্য', junior: 'জুনিয়র সদস্য', donor: 'দাতা সদস্য' },
-  FEES: { general: 50, expat: 100, junior: 50, donor: 1000 },
+  TYPE_LABEL: { general: 'সাধারণ সদস্য', expat: 'প্রবাসী সদস্য', junior: 'জুনিয়র সদস্য' },
+  FEES: { general: 50, expat: 100, junior: 50 },
   REF_DISCOUNT: 0,                                     // সূত্র/সুপারিশে কোনো ছাড় নেই
   REF_LABEL: { none: 'কোন সূত্র/সুপারিশ নেই', junior: 'জুনিয়র সদস্য ছিলাম', general: 'সাধারণ সদস্য ছিলাম', expat: 'প্রবাসী সদস্য ছিলাম', donor: 'দাতা সদস্য ছিলাম', former: 'পূর্বের সদস্য' },
   MAX_PHOTO_BYTES: 8 * 1024 * 1024,
@@ -45,7 +42,6 @@ var CONFIG = {
   APPROVERS: ['srijonshil2011@gmail.com', 'chairmanofsts@gmail.com'],
   SITE_URL: 'https://noagaon.github.io/newsrijon',      // ইমেইলের অনুমোদন-লিংক ওয়েবসাইটের পেইজে যায় (গুগল-অ্যাকাউন্ট ঝামেলা এড়াতে)
   WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbzTWo1I6LaAeZos36cV8hz2d1YrePtvtdgpfjtkYEhZgkrgEB33i07LHnPonAgwSLM9ew/exec',
-  DONOR_VALID_DAYS: 7,             // দাতা আবেদনের অনুমোদন/বাতিল লিংক এত দিন কার্যকর থাকে (বদলাতে এই সংখ্যা বদলান)
   PERMIT_VALID_HOURS: 24,          // অনুরোধের পর এত ঘণ্টার মধ্যে অনুমোদন ও জমা দিতে হবে
   PERMIT_MAX_PER_PHONE: 15,        // এক ফোনে ২৪ ঘণ্টায় সর্বোচ্চ অনুরোধ (একই ফোন থেকে একাধিক আবেদন চলে)
   PERMIT_MAX_PER_DAY: 40           // দিনে মোট অনুরোধ (ইমেইল কোটা বাঁচাতে)
@@ -54,14 +50,26 @@ var CONFIG = {
 var PERMIT_HEADERS = ['অনুরোধ আইডি', 'অনুরোধের সময়', 'নাম', 'ফোন', 'অবস্থা', 'অনুমোদনকারী', 'সিদ্ধান্তের সময়', 'ফরম নম্বর', 'ইমেইল অবস্থা', 'ডাটাবেইজ সারি', 'পিতার নাম', 'অনুমোদনের আইপি', 'অনুমোদনের ডিভাইস'];
 var ST = { PENDING: 'অপেক্ষমাণ', APPROVED: 'অনুমোদিত', REJECTED: 'বাতিল', USED: 'ব্যবহৃত', EXPIRED: 'মেয়াদোত্তীর্ণ' };
 
+// ঠিকানার শাখাগুলো (স্থায়ী ও বর্তমান — দুটোর জন্য একই): সিটি কর্পোরেশনের ওয়ার্ড উপজেলা/সিটির পাশে, ইউনিয়ন/পৌরসভার ওয়ার্ড ইউনিয়নের পাশে
+var ADDR_PARTS = ['বিভাগ', 'জেলা', 'উপজেলা/সিটি', 'ওয়ার্ড নম্বর (সিটি কর্পোরেশন)', 'থানা', 'ইউনিয়ন/পৌরসভা', 'ওয়ার্ড নম্বর (ইউনিয়ন/পৌরসভা)', 'পোস্ট অফিস', 'গ্রাম', 'পাড়া'];
+function addrHeaders_(pre) { return ADDR_PARTS.map(function (x) { return pre + ': ' + x; }); }
+// ঠিকানা-অবজেক্ট (ফরমের addr()) থেকে "স্থায়ী: …"/"বর্তমান: …" কলামের মান বসায়; সিটি কর্পোরেশনে ইউনিয়ন থাকে না, তাই ওয়ার্ড সিটির কলামে যায়
+function addrCells_(pre, a, rec) {
+  a = a || {};
+  var v = { 'বিভাগ': [a.div, 40], 'জেলা': [a.dist, 40], 'উপজেলা/সিটি': [a.upa, 60], 'ওয়ার্ড নম্বর (সিটি কর্পোরেশন)': [a.union ? '' : a.ward, 40], 'থানা': [a.thana, 60],
+    'ইউনিয়ন/পৌরসভা': [a.union, 80], 'ওয়ার্ড নম্বর (ইউনিয়ন/পৌরসভা)': [a.union ? a.ward : '', 40], 'পোস্ট অফিস': [a.po, 80], 'গ্রাম': [a.village, 80], 'পাড়া': [a.para, 80] };
+  ADDR_PARTS.forEach(function (k) { rec[pre + ': ' + k] = safe_(v[k][0], v[k][1]); });
+}
+
+// "সদস্য আবেদন" ট্যাব: শুধু সাধারণ / প্রবাসী / জুনিয়র সদস্যের আবেদন ও সংশ্লিষ্ট তথ্য
 var APPLY_HEADERS = [
-  'ফরম নম্বর', 'জমার সময়', 'সদস্য ধরণ', 'নিবন্ধন ফি (টাকা)', 'সদস্য নম্বর',
+  'ফরম নম্বর', 'জমার সময়', 'সদস্য ধরণ', 'নিবন্ধন ফি (টাকা)', 'সদস্য নম্বর', 'সদস্যপদ লাভের তারিখ',
   'নাম (বাংলা)', 'নাম (ইংরেজি)', 'পিতার নাম', 'মাতার নাম', 'জন্ম তারিখ', 'লিঙ্গ', 'রক্ত গ্রুপ',
-  'শিক্ষাগত যোগ্যতা', 'পেশা', 'ধর্ম', 'এনআইডি', 'জন্মনিবন্ধন সনদ নম্বর', 'ফোন', 'ওয়াটসঅ্যাপ', 'ইমেইল',
-  'স্থায়ী: বিভাগ', 'স্থায়ী: জেলা', 'স্থায়ী: উপজেলা/সিটি', 'স্থায়ী: থানা', 'স্থায়ী: ইউনিয়ন/পৌরসভা', 'স্থায়ী: ওয়ার্ড',
-  'স্থায়ী: পোস্ট অফিস', 'স্থায়ী: গ্রাম', 'স্থায়ী: পাড়া',
-  'বর্তমান ঠিকানা', 'বর্তমান বসবাসরত দেশের নাম', 'পিডিএফ লিংক', 'অবস্থা', 'সূত্র/সুপারিশ', 'ছবি', 'ছবির লিংক', 'সূত্র/সুপারিশ প্রমাণক', 'অনুমোদনকারী', 'যাচাই কোড', 'দাতার ধরণ', 'অনুমোদনের অবস্থা', 'তালিকাভুক্তির তারিখ', 'অনুমোদন আইডি', 'সদস্যপদের তারিখ', 'সদস্যপদের অবস্থা', 'অনুমোদনের আইপি', 'অনুমোদনের ডিভাইস'
-];
+  'শিক্ষাগত যোগ্যতা', 'পেশা', 'ধর্ম', 'এনআইডি', 'জন্মনিবন্ধন সনদ নম্বর', 'ফোন', 'ওয়াটসঅ্যাপ', 'ইমেইল'
+].concat(addrHeaders_('স্থায়ী'), ['বর্তমান ঠিকানা'], addrHeaders_('বর্তমান'), [
+  'বর্তমান: বিদেশের ঠিকানা', 'বর্তমান বসবাসরত দেশের নাম', 'পিডিএফ লিংক', 'অবস্থা', 'সূত্র/সুপারিশ', 'সূত্র/সুপারিশ প্রমাণক', 'ছবি', 'ছবির লিংক',
+  'যাচাই কোড', 'অনুমোদনকারী', 'অনুমোদনের আইপি', 'অনুমোদনের ডিভাইস', 'সদস্যপদের অবস্থা'
+]);
 var FEEDBACK_HEADERS = ['সময়', 'নাম', 'যোগাযোগ', 'মতামত'];
 
 // ---------------------------------------------------------------- প্রবেশদ্বার
@@ -83,7 +91,6 @@ function doPost(e) {
       case 'access_request': return json_(requestAccess_(req));
       case 'access_status':  return json_(accessStatus_(req));
       case 'decide':         return json_(decideCore_(req));
-      case 'donors':         return json_(donorList_());
       case 'submit':   return json_(submit_(req.data || {}));
       case 'pdf':      return json_(savePdf_(req));
       case 'photo':    return json_(savePhoto_(req));
@@ -101,39 +108,44 @@ function json_(obj) {
 }
 
 // ---------------------------------------------------------------- হেল্পার
+// শিট ও কলাম-কাঠামো ঠিক রাখে: ট্যাব না থাকলে বানায়; হেডার না থাকলে নির্ধারিত ক্রমের জায়গায় (আগের কলামের পাশে) নতুন কলাম বসায়।
+// আগের কলাম ও তাদের তথ্য নড়ে না বা মুছে যায় না; আর হেডারের নাম ধরেই সব কাজ হয়, তাই আপনি কলাম সরালেও সমস্যা নেই।
+var HEAD_BG = '#0b3d24', TEXT_COLS = ['সদস্য নম্বর'];
+function styleHead_(rng) { return rng.setFontWeight('bold').setBackground(HEAD_BG).setFontColor('#ffffff'); }
 function sheet_(name, headers) {
   var ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
   var sh = ss.getSheetByName(name);
   if (!sh && name === CONFIG.APPLY_TAB && ss.getSheetByName('আবেদন')) { sh = ss.getSheetByName('আবেদন'); sh.setName(name); }
-  if (!sh && name === CONFIG.DONOR_TAB && ss.getSheetByName('দাতা আবেদন')) { sh = ss.getSheetByName('দাতা আবেদন'); sh.setName(name); }      // আগের নাম থাকলে নাম বদলে নেয়
   if (!sh) sh = ss.insertSheet(name);
   if (sh.getLastRow() === 0) {
-    sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold').setBackground('#0b3d24').setFontColor('#ffffff');
+    styleHead_(sh.getRange(1, 1, 1, headers.length).setValues([headers]));
     sh.setFrozenRows(1);
+    TEXT_COLS.forEach(function (h) { var i = headers.indexOf(h); if (i >= 0) sh.getRange(2, i + 1, Math.max(1, sh.getMaxRows() - 1), 1).setNumberFormat('@'); });
   } else {
-    // আগের শিটে নতুন কলাম লাগলে শেষে যোগ হয়; পুরোনো কলাম নড়ে না
     var have = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
     // নাম বদলানো কলাম: পুরোনো হেডার থাকলে জায়গায়ই নতুন নাম বসে (ডেটা নড়ে না)
-    var RENAMES = { 'রেফারেন্স': 'সূত্র/সুপারিশ', 'রেফারেন্স প্রমাণক': 'সূত্র/সুপারিশ প্রমাণক', 'দেশ': 'বর্তমান বসবাসরত দেশের নাম' };
+    var RENAMES = { 'রেফারেন্স': 'সূত্র/সুপারিশ', 'রেফারেন্স প্রমাণক': 'সূত্র/সুপারিশ প্রমাণক', 'দেশ': 'বর্তমান বসবাসরত দেশের নাম',
+      'সদস্যপদের তারিখ': 'সদস্যপদ লাভের তারিখ', 'স্থায়ী: ওয়ার্ড': 'স্থায়ী: ওয়ার্ড (পুরোনো)' };
     have.forEach(function (h, i) {
-      if (RENAMES[h] && headers.indexOf(RENAMES[h]) >= 0 && have.indexOf(RENAMES[h]) < 0) {
+      if (RENAMES[h] && (headers.indexOf(RENAMES[h]) >= 0 || /পুরোনো\)$/.test(RENAMES[h])) && have.indexOf(RENAMES[h]) < 0) {
         sh.getRange(1, i + 1).setValue(RENAMES[h]);
         have[i] = RENAMES[h];
       }
     });
-    // "সদস্য নম্বর" না থাকলে নিবন্ধন ফি-র পাশে (ঠিক জায়গায়) কলাম বসে; প্রশাসক এখানে নম্বর লেখেন
-    if (name === CONFIG.APPLY_TAB && have.indexOf('সদস্য নম্বর') < 0) {
-      var at = have.indexOf('নিবন্ধন ফি (টাকা)');
-      if (at >= 0) {
-        sh.insertColumnAfter(at + 1);
-        sh.getRange(1, at + 2).setValue('সদস্য নম্বর').setFontWeight('bold').setBackground('#0b3d24').setFontColor('#ffffff');
-        sh.getRange(2, at + 2, Math.max(1, sh.getMaxRows() - 1), 1).setNumberFormat('@');   // STS/GM/0001 লেখা যেন তারিখ/সংখ্যা না হয়ে যায়
-        have.splice(at + 1, 0, 'সদস্য নম্বর');
-      }
-    }
-    var missing = headers.filter(function (h) { return have.indexOf(h) < 0; });
-    if (missing.length) {
-      sh.getRange(1, have.length + 1, 1, missing.length).setValues([missing]).setFontWeight('bold').setBackground('#0b3d24').setFontColor('#ffffff');
+    headers.forEach(function (h, i) {
+      if (have.indexOf(h) >= 0) return;
+      var prev = -1;
+      for (var k = i - 1; k >= 0; k--) { var pi = have.indexOf(headers[k]); if (pi >= 0) { prev = pi; break; } }
+      var at = prev >= 0 ? prev + 1 : have.length;
+      if (at < have.length) { sh.insertColumnBefore(at + 1); have.splice(at, 0, h); }
+      else have.push(h);
+      styleHead_(sh.getRange(1, at + 1)).setValue(h);
+      if (TEXT_COLS.indexOf(h) >= 0) sh.getRange(2, at + 1, Math.max(1, sh.getMaxRows() - 1), 1).setNumberFormat('@');
+    });
+    // আগের "সদস্যপদের তারিখ" কলামটি নতুন নামে থেকে গেলে সেটি "সদস্য নম্বর"-এর ঠিক পাশে সরিয়ে আনে
+    var di = have.indexOf('সদস্যপদ লাভের তারিখ'), ni = have.indexOf('সদস্য নম্বর');
+    if (di >= 0 && ni >= 0 && di !== ni + 1 && headers.indexOf('সদস্যপদ লাভের তারিখ') >= 0) {
+      try { sh.moveColumns(sh.getRange(1, di + 1, 1, 1), ni + 2); } catch (e) { console.error('move column failed: ' + (e && e.message)); }
     }
   }
   return sh;
@@ -251,7 +263,7 @@ function normName_(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
 
 function dbSheet_() {
   var ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
-  var skip = [CONFIG.APPLY_TAB, 'আবেদন', CONFIG.DONOR_TAB, CONFIG.DONOR_MEMBERS_TAB, 'দাতা আবেদন', CONFIG.PERMIT_TAB, CONFIG.FEEDBACK_TAB];
+  var skip = [CONFIG.APPLY_TAB, 'আবেদন', 'প্রাথমিক দাতা আবেদন ফরম', 'দাতা সদস্য তালিকা', 'দাতা আবেদন', CONFIG.PERMIT_TAB, CONFIG.FEEDBACK_TAB];
   var list = CONFIG.DB_TAB ? [ss.getSheetByName(CONFIG.DB_TAB)] : ss.getSheets().filter(function (s) { return skip.indexOf(s.getName()) < 0; });
   for (var i = 0; i < list.length; i++) {
     var sh = list[i]; if (!sh) continue;
@@ -463,7 +475,6 @@ function decidePage_(q) {
 
 // সিদ্ধান্তের মূল কাজ (ইমেইল-লিংক পেইজ ও সরাসরি লিংক দুটোই এটি ব্যবহার করে)
 function decideCore_(q) {
-  if (String(q.t || '') === 'd') return decideDonor_(q);
   var rid = String(q.rid || ''), verdict = String(q.v || ''), idx = Number(q.u);
   var msg, good = false;
   try {
@@ -507,22 +518,17 @@ function decideCore_(q) {
 function submit_(d) {
   if (d.website) return { ok: false, error: 'rejected' };            // হানিপট
   var type = String(d.memberType || '');
-  if (!CONFIG.FOLDERS[type]) return { ok: false, error: 'invalid member type' };
+  if (!CONFIG.FOLDERS[type]) return { ok: false, error: 'invalid member type' };      // দাতা সদস্য এখানে নয় — আলাদা স্ক্রিপ্টে (apps-script/donor)
 
-  var isDonor = type === 'donor';        // দাতা ফরম: অনুমতি ছাড়া; বাধ্যতামূলক শুধু নাম (বাংলা), পিতা, পেশা, ফোন, বর্তমান ঠিকানা
-  var required = isDonor ? ['nameBn', 'father', 'profession', 'phone'] : ['nameBn', 'nameEn', 'education', 'profession', 'country'];
+  var required = ['nameBn', 'nameEn', 'education', 'profession', 'country'];
   for (var i = 0; i < required.length; i++) {
     if (!String(d[required[i]] || '').trim()) return { ok: false, error: 'missing ' + required[i] };
   }
   if (!BN_NAME_RE.test(String(d.nameBn))) return { ok: false, error: 'nameBn must be bengali' };
-  if ((!isDonor || String(d.nameEn || '').trim()) && !EN_NAME_RE.test(String(d.nameEn))) return { ok: false, error: 'nameEn must be english' };
+  if (!EN_NAME_RE.test(String(d.nameEn))) return { ok: false, error: 'nameEn must be english' };
   if (d.email && !/^[\x21-\x7E]+$/.test(String(d.email))) return { ok: false, error: 'email must be english' };
   var p = d.perm || {};
-  if (isDonor) {
-    if (!String(d.currentText || '').trim() || /^স্থায়ী ঠিকানার অনুরূপ/.test(String(d.currentText))) return { ok: false, error: 'missing address' };
-    var dk = String(d.donorKind || '');
-    if (dk !== 'noagaon' && dk !== 'other') return { ok: false, error: 'missing donorKind' };
-  } else if (!p.div || !p.dist || !p.upa || !p.thana || !p.po || !p.village) return { ok: false, error: 'missing address' };
+  if (!p.div || !p.dist || !p.upa || !p.thana || !p.po || !p.village) return { ok: false, error: 'missing address' };
 
   // এনআইডি/জন্মনিবন্ধন: সাধারণ = এনআইডি আবশ্যক; জুনিয়র = দুটির একটি আবশ্যক; অন্যরা ঐচ্ছিক
   var nid = String(d.nid || '').trim(), reg = String(d.birthReg || '').trim();
@@ -531,7 +537,7 @@ function submit_(d) {
   if (type === 'general' && !nid) return { ok: false, error: 'nid required' };
   if (type === 'junior' && !nid && !reg) return { ok: false, error: 'nid or birth reg required' };
 
-  // রেফারেন্স: নিজের সদস্য ধরণের রেফারেন্স চলবে না; অন্য ৪টির যেকোনো একটি হলে ২০% ছাড়
+  // রেফারেন্স: নিজের সদস্য ধরণের রেফারেন্স চলবে না
   var ref = String(d.reference || 'none');
   if (!CONFIG.REF_LABEL[ref]) return { ok: false, error: 'invalid reference' };
   if (ref === type) return { ok: false, error: 'reference not allowed for this type' };
@@ -541,27 +547,18 @@ function submit_(d) {
   var fee = ref === 'former' ? 10 : Math.round(CONFIG.FEES[type] * (ref === 'none' ? 1 : 1 - CONFIG.REF_DISCOUNT));      // পূর্বের সদস্য: ১০ টাকা (পূর্বে পরিশোধিত)
 
   var accessId = String(d.accessId || '');
-  if (!isDonor && !/^[0-9a-f]{32}$/.test(accessId)) return { ok: false, error: 'permission' };
-  if (isDonor) {       // অনুমতি নেই — তাই দাতা ফরমে ফোনভিত্তিক ও দৈনিক সীমা (স্প্যাম ঠেকাতে)
-    var dph = String(d.phone || '').replace(/[^0-9+]/g, ''), dc = CacheService.getScriptCache();
-    var kp = 'dn_p_' + dph, ka = 'dn_all', np_ = Number(dc.get(kp) || 0), na_ = Number(dc.get(ka) || 0);
-    if (np_ >= 3 || na_ >= 30) return { ok: false, error: 'limit' };
-    dc.put(kp, String(np_ + 1), 21600); dc.put(ka, String(na_ + 1), 21600);
-  }
+  if (!/^[0-9a-f]{32}$/.test(accessId)) return { ok: false, error: 'permission' };
 
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
     // অনুমতি: অনুমোদিত, মেয়াদের মধ্যে ও অব্যবহৃত হতে হবে
-    var psh = null, preq = { rec: {} };
-    if (!isDonor) {
-      psh = sheet_(CONFIG.PERMIT_TAB, PERMIT_HEADERS);
-      preq = findReq_(psh, accessId);
-      if (!preq || effectiveStatus_(preq.rec) !== ST.APPROVED) return { ok: false, error: 'permission' };
-    }
+    var psh = sheet_(CONFIG.PERMIT_TAB, PERMIT_HEADERS);
+    var preq = findReq_(psh, accessId);
+    if (!preq || effectiveStatus_(preq.rec) !== ST.APPROVED) return { ok: false, error: 'permission' };
 
     // পিতা/মাতা/জন্ম তারিখ: ডাটাবেইজে থাকলে সেখান থেকে (ব্যবহারকারী দেখে না), না থাকলে ফরমে লেখা মান
-    var dbRowN = isDonor ? (String(d.donorKind) === 'noagaon' ? Number(d.dbRow) || 0 : 0) : Number(preq.rec['ডাটাবেইজ সারি']);
+    var dbRowN = Number(preq.rec['ডাটাবেইজ সারি']);
     var dbr = dbRowN > 0 ? dbRecord_(dbRowN) : null;
     if (dbr && normName_(dbr.name) !== normName_(d.nameBn)) dbr = null;       // নাম বদলালে ডাটাবেইজের তথ্য নয়
     d.father = (dbr && dbr.father) || String(d.father || '').trim() || String(preq.rec['পিতার নাম'] || '').trim();
@@ -569,15 +566,13 @@ function submit_(d) {
     d.dob = (dbr && dbr.dob) || String(d.dob || '').trim();
     d.gender = (dbr && dbr.gender) || String(d.gender || '').trim();
     d.religion = (dbr && dbr.religion) || String(d.religion || '').trim();
-    if (!isDonor) {
-      if (!d.gender) return { ok: false, error: 'missing gender' };
-      if (!d.religion) return { ok: false, error: 'missing religion' };
-      if (!d.mother) return { ok: false, error: 'missing mother' };
-      if (!d.dob) return { ok: false, error: 'missing dob' };
-    }
+    if (!d.gender) return { ok: false, error: 'missing gender' };
+    if (!d.religion) return { ok: false, error: 'missing religion' };
+    if (!d.mother) return { ok: false, error: 'missing mother' };
+    if (!d.dob) return { ok: false, error: 'missing dob' };
     if (!d.father) return { ok: false, error: 'missing father' };
 
-    var sh = sheet_(isDonor ? CONFIG.DONOR_TAB : CONFIG.APPLY_TAB, APPLY_HEADERS);
+    var sh = sheet_(CONFIG.APPLY_TAB, APPLY_HEADERS);
 
     // একই এনআইডি/জন্মনিবন্ধন নম্বরে দ্বিতীয় আবেদন নয় (বাতিল করা সারি বাদে)
     var last = sh.getLastRow();
@@ -602,44 +597,41 @@ function submit_(d) {
     }
     var t = nowInfo_();
 
-    // ক্রমিক ফরম নম্বর: STS-২০২৬-০০৩৪, সাল বদলালেও ক্রম চলতে থাকে (STS-২০২৭-০০৩৫); দাতা: STS/D-00001 (বছরহীন, আলাদা ধারা)
+    // ক্রমিক ফরম নম্বর: STS-২০২৬-০০৩৪, সাল বদলালেও ক্রম চলতে থাকে (STS-২০২৭-০০৩৫)
     var props = PropertiesService.getScriptProperties();
     resetSeqOnce_(props);
-    var key = isDonor ? 'seqd_all' : 'seq_all';
-    var last = props.getProperty(key);
-    if (last === null && !isDonor) {      // প্রথমবার: আগের বছরভিত্তিক ক্রমের সর্বোচ্চ থেকে চালিয়ে যায়
-      var all = props.getProperties(); last = 0;
-      Object.keys(all).forEach(function (k) { if (/^seq_\d{4}$/.test(k)) last = Math.max(last, Number(all[k]) || 0); });
+    var key = 'seq_all';
+    var lastSeq = props.getProperty(key);
+    if (lastSeq === null) {      // প্রথমবার: আগের বছরভিত্তিক ক্রমের সর্বোচ্চ থেকে চালিয়ে যায়
+      var all = props.getProperties(); lastSeq = 0;
+      Object.keys(all).forEach(function (k) { if (/^seq_\d{4}$/.test(k)) lastSeq = Math.max(lastSeq, Number(all[k]) || 0); });
     }
-    var seq = Number(last || 0) + 1;
+    var seq = Number(lastSeq || 0) + 1;
     props.setProperty(key, String(seq));
-    var formNo = isDonor ? 'STS/D-' + ('00000' + seq).slice(-5) : 'STS-' + t.year + '-' + ('0000' + seq).slice(-4);
+    var formNo = 'STS-' + t.year + '-' + ('0000' + seq).slice(-4);
 
     var vcode = 'v' + Utilities.getUuid().replace(/-/g, '').slice(0, 9);      // ফরম ও আইডি কার্ডের কিউআর-এর গোপন যাচাই-কোড (প্রতি আবেদনে আলাদা)
-    var did = isDonor ? Utilities.getUuid().replace(/-/g, '') : '';
-    var cur = d.addrSame ? 'স্থায়ী ঠিকানার অনুরূপ' : safe_(d.currentText, 500);
+    var ex = !!(d.cur && d.cur.foreign);                       // প্রবাসী: বর্তমান ঠিকানা বিদেশের
+    var same = !ex && !!d.addrSame;
     var rec = {
-      'ফরম নম্বর': formNo, 'জমার সময়': t.sheet, 'সদস্য ধরণ': CONFIG.TYPE_LABEL[type], 'নিবন্ধন ফি (টাকা)': fee, 'সদস্য নম্বর': '',
+      'ফরম নম্বর': formNo, 'জমার সময়': t.sheet, 'সদস্য ধরণ': CONFIG.TYPE_LABEL[type], 'নিবন্ধন ফি (টাকা)': fee, 'সদস্য নম্বর': '', 'সদস্যপদ লাভের তারিখ': '',
       'নাম (বাংলা)': safe_(d.nameBn, 100), 'নাম (ইংরেজি)': safe_(d.nameEn, 100), 'পিতার নাম': safe_(d.father, 100), 'মাতার নাম': safe_(d.mother, 100),
       'জন্ম তারিখ': safe_(d.dob, 12), 'লিঙ্গ': safe_(d.gender, 10), 'রক্ত গ্রুপ': safe_(d.blood, 20),
       'শিক্ষাগত যোগ্যতা': safe_(d.education, 80), 'পেশা': safe_(d.profession, 80), 'ধর্ম': safe_(d.religion, 40),
       'এনআইডি': nid ? "'" + nid : '', 'জন্মনিবন্ধন সনদ নম্বর': reg ? "'" + reg : '',
       'ফোন': d.phone ? "'" + safe_(d.phone, 20) : '', 'ওয়াটসঅ্যাপ': d.whatsapp ? "'" + safe_(d.whatsapp, 20) : '', 'ইমেইল': safe_(d.email, 120),
-      'স্থায়ী: বিভাগ': safe_(p.div, 40), 'স্থায়ী: জেলা': safe_(p.dist, 40), 'স্থায়ী: উপজেলা/সিটি': safe_(p.upa, 60), 'স্থায়ী: থানা': safe_(p.thana, 60),
-      'স্থায়ী: ইউনিয়ন/পৌরসভা': safe_(p.union, 80), 'স্থায়ী: ওয়ার্ড': safe_(p.ward, 40),
-      'স্থায়ী: পোস্ট অফিস': safe_(p.po, 80), 'স্থায়ী: গ্রাম': safe_(p.village, 80), 'স্থায়ী: পাড়া': safe_(p.para, 80),
-      'বর্তমান ঠিকানা': cur, 'বর্তমান বসবাসরত দেশের নাম': safe_(d.country, 60), 'পিডিএফ লিংক': '', 'অবস্থা': 'পিডিএফ অপেক্ষমাণ', 'যাচাই কোড': vcode, 'দাতার ধরণ': isDonor ? (d.donorKind === 'noagaon' ? 'নোয়াগাঁও গ্রামের' : 'অন্য গ্রাম/মহল্লা/এলাকার') : '', 'সূত্র/সুপারিশ': CONFIG.REF_LABEL[ref], 'সূত্র/সুপারিশ প্রমাণক': ref === 'none' ? '' : proof, 'অনুমোদনকারী': preq.rec['অনুমোদনকারী'], 'অনুমোদনের আইপি': preq.rec['অনুমোদনের আইপি'] || '', 'অনুমোদনের ডিভাইস': preq.rec['অনুমোদনের ডিভাইস'] || '', 'ছবি': '', 'ছবির লিংক': '',
-      'অনুমোদনের অবস্থা': isDonor ? 'অনুমোদনের অপেক্ষায়' : '', 'অনুমোদন আইডি': isDonor ? did : ''
+      'বর্তমান ঠিকানা': same ? 'স্থায়ী ঠিকানার অনুরূপ' : 'বর্তমান ঠিকানা ভিন্ন',
+      'বর্তমান: বিদেশের ঠিকানা': ex ? safe_(d.currentText, 500) : '',
+      'বর্তমান বসবাসরত দেশের নাম': safe_(d.country, 60), 'পিডিএফ লিংক': '', 'অবস্থা': 'পিডিএফ অপেক্ষমাণ', 'যাচাই কোড': vcode,
+      'সূত্র/সুপারিশ': CONFIG.REF_LABEL[ref], 'সূত্র/সুপারিশ প্রমাণক': ref === 'none' ? '' : proof,
+      'অনুমোদনকারী': preq.rec['অনুমোদনকারী'], 'অনুমোদনের আইপি': preq.rec['অনুমোদনের আইপি'] || '', 'অনুমোদনের ডিভাইস': preq.rec['অনুমোদনের ডিভাইস'] || '',
+      'ছবি': '', 'ছবির লিংক': ''
     };
+    addrCells_('স্থায়ী', p, rec);
+    if (!same && !ex) addrCells_('বর্তমান', d.cur, rec);      // বর্তমান ঠিকানা ভিন্ন হলেই বর্তমান ঠিকানার শাখাগুলো ভরে
     var row = appendByHeader_(sh, rec);
-    if (!isDonor) {
-      psh.getRange(preq.row, colOf_(psh, 'অবস্থা')).setValue(ST.USED);
-      psh.getRange(preq.row, colOf_(psh, 'ফরম নম্বর')).setValue(formNo);
-    }
-
-    if (isDonor) {      // ফরম জমা হওয়ামাত্র অনুমোদনকারীদের মেইল (মেইল না গেলেও আবেদন জমা থাকে)
-      try { mailDonorApprovers_(did, formNo, rec, fee, t.sheet); } catch (me) { console.error('donor mail failed', me && me.message); }
-    }
+    psh.getRange(preq.row, colOf_(psh, 'অবস্থা')).setValue(ST.USED);
+    psh.getRange(preq.row, colOf_(psh, 'ফরম নম্বর')).setValue(formNo);
 
     // একবার-ব্যবহারযোগ্য টোকেন: শুধু এই আবেদনকারীই পিডিএফ আপলোড করতে পারবে
     var token = Utilities.getUuid();
@@ -651,38 +643,13 @@ function submit_(d) {
   }
 }
 
-// ---------------------------------------------------------------- দাতা আবেদনের অনুমোদন
-function mailDonorApprovers_(did, formNo, rec, fee, tsStr) {
-  var name = rec['নাম (বাংলা)'];
-  CONFIG.APPROVERS.forEach(function (email, idx) {
-    try {
-      var base = CONFIG.SITE_URL + '/pages/decide.html?t=d&rid=' + did + '&u=' + idx + '&v=';
-      var ok = base + 'approve&sig=' + sign_(did, 'approve', idx), no = base + 'reject&sig=' + sign_(did, 'reject', idx);
-      var btn = 'display:inline-block;color:#fff;padding:14px 26px;border-radius:10px;text-decoration:none;font-weight:bold;font-size:16px;margin:6px 8px 6px 0;';
-      var row = function (k, v) { return v ? '<p style="margin:0 0 4px"><b>' + k + ':</b> ' + esc_(v) + '</p>' : ''; };
-      var html = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;color:#111;max-width:520px">' +
-        '<h2 style="color:#8a6d00;margin:0 0 10px">দাতা তালিকায় যুক্ত হওয়ার আবেদন</h2>' +
-        row('ফরম নম্বর', formNo) + row('নাম', name) + row('পিতার নাম', rec['পিতার নাম']) + row('ধরণ', rec['দাতার ধরণ']) +
-        row('পেশা', rec['পেশা']) + row('ফোন', String(rec['ফোন']).replace(/^'/, '')) + row('বর্তমান ঠিকানা', rec['বর্তমান ঠিকানা']) +
-        row('ফি', fee + ' টাকা') + '<p style="margin:0 0 16px"><b>সময়:</b> ' + esc_(tsStr) + '</p>' +
-        '<a href="' + ok + '" style="' + btn + 'background:#157347">✔ অনুমোদন করুন</a>' +
-        '<a href="' + no + '" style="' + btn + 'background:#c0392b">✖ বাতিল করুন</a>' +
-        '<p style="color:#555;font-size:13px;margin-top:16px">যিনি আগে সিদ্ধান্ত নেবেন সেটাই কার্যকর হবে। অনুমোদন করলে স্বয়ংক্রিয়ভাবে দাতা তালিকায় নাম, তালিকাভুক্তির তারিখ ও সদস্য নম্বর বসবে। লিংক ' +
-        CONFIG.DONOR_VALID_DAYS + ' দিন কার্যকর থাকবে। এই লিংক অন্য কাউকে পাঠাবেন না।</p></div>';
-      MailApp.sendEmail({
-        to: email, subject: 'দাতা আবেদন: ' + name + ' — ' + formNo, htmlBody: html,
-        body: 'দাতা আবেদন — ' + name + ' (' + formNo + ')\nঅনুমোদন: ' + ok + '\nবাতিল: ' + no, name: 'সৃজনশীল তরুণ সংঘ ওয়েবসাইট'
-      });
-    } catch (err) { console.error('donor mail failed for ' + email + ': ' + (err && err.message)); }
-  });
-}
 
 // ফরম নম্বরের ক্রম একবার ১ থেকে শুরু করে (RESET_SEQ_VERSION বদলালে আবার একবার শূন্য হয়)
-var RESET_SEQ_VERSION = 'v2';      // v2: দাতা সদস্য নম্বর (STS/DM/..) ক্রমও শূন্য
+var RESET_SEQ_VERSION = 'v2';      // (আগেই একবার শূন্য করা হয়েছে; ভবিষ্যতে আবার শূন্য করতে চাইলে এই সংখ্যা বদলান)
 function resetSeqOnce_(props) {
   if (props.getProperty('seq_reset') === RESET_SEQ_VERSION) return;
   var all = props.getProperties();
-  Object.keys(all).forEach(function (k) { if (/^seq_(all|\d{4})$/.test(k) || k === 'seqd_all' || /^seqd_\d{4}$/.test(k) || /^dm_seq_\d{2}$/.test(k)) props.deleteProperty(k); });
+  Object.keys(all).forEach(function (k) { if (/^seq_(all|\d{4})$/.test(k)) props.deleteProperty(k); });
   props.setProperty('seq_reset', RESET_SEQ_VERSION);
 }
 
@@ -694,79 +661,7 @@ function who_(q) {
   return { ip: ip, dev: d };
 }
 
-function decideDonor_(q) {
-  var did = String(q.rid || ''), verdict = String(q.v || ''), idx = Number(q.u), msg, good = false;
-  try {
-    if (!/^[0-9a-f]{32}$/.test(did) || (verdict !== 'approve' && verdict !== 'reject') || !(idx >= 0 && idx < CONFIG.APPROVERS.length) ||
-        String(q.sig || '') !== sign_(did, verdict, idx)) {
-      msg = 'লিংকটি সঠিক নয়।';
-    } else {
-      var lock = LockService.getScriptLock();
-      lock.waitLock(30000);
-      try {
-        var sh = sheet_(CONFIG.DONOR_TAB, APPLY_HEADERS);
-        var last = sh.getLastRow(), cId = colOf_(sh, 'অনুমোদন আইডি'), row = 0;
-        if (last > 1) { var ids = sh.getRange(2, cId, last - 1, 1).getValues(); for (var i = ids.length - 1; i >= 0; i--) if (String(ids[i][0]) === did) { row = i + 2; break; } }
-        if (!row) msg = 'আবেদনটি পাওয়া যায়নি।';
-        else {
-          var cSt = colOf_(sh, 'অনুমোদনের অবস্থা'), st = String(sh.getRange(row, cSt).getValue()), nm = String(sh.getRange(row, colOf_(sh, 'নাম (বাংলা)')).getValue());
-          var sub = sh.getRange(row, colOf_(sh, 'জমার সময়')).getValue();      // তারিখ বা লেখা, দুটোই parseTs_ বোঝে
-          if (st !== 'অনুমোদনের অপেক্ষায়') {
-            var who = String(sh.getRange(row, colOf_(sh, 'অনুমোদনকারী')).getValue());
-            msg = 'এই আবেদনে ইতোমধ্যে সিদ্ধান্ত নেওয়া হয়েছে: ' + st + (who ? ' (' + who + ')' : '') + '।';
-          } else if (parseTs_(sub) && Date.now() - parseTs_(sub) > CONFIG.DONOR_VALID_DAYS * 86400000) {
-            msg = 'এই লিংকের মেয়াদ শেষ হয়ে গেছে (' + CONFIG.DONOR_VALID_DAYS + ' দিন)। শিট থেকে হাতে সিদ্ধান্ত দিন।';
-          } else {
-            var now = nowInfo_();
-            sh.getRange(row, colOf_(sh, 'অনুমোদনকারী')).setValue(CONFIG.APPROVERS[idx]);
-            var w = who_(q); sh.getRange(row, colOf_(sh, 'অনুমোদনের আইপি')).setNumberFormat('@').setValue(w.ip); sh.getRange(row, colOf_(sh, 'অনুমোদনের ডিভাইস')).setValue(w.dev);
-            if (verdict === 'approve') {
-              var props = PropertiesService.getScriptProperties(), yy = now.year.slice(-2), key = 'dm_seq_' + yy;
-              resetSeqOnce_(props);
-              var seq = Number(props.getProperty(key) || 0) + 1;
-              props.setProperty(key, String(seq));
-              var no = 'STS/DM/' + yy + '-' + ('0000' + seq).slice(-4);       // অনুমোদনের ক্রমে: যার আবেদন আগে অনুমোদন হবে তার নম্বর আগে
-              sh.getRange(row, colOf_(sh, 'সদস্য নম্বর')).setNumberFormat('@').setValue(no);
-              sh.getRange(row, colOf_(sh, 'তালিকাভুক্তির তারিখ')).setNumberFormat('@').setValue(now.sheet.substring(0, 10));
-              sh.getRange(row, cSt).setValue('অনুমোদিত');
-              good = true; msg = '✔ অনুমোদন দেওয়া হয়েছে — ' + esc_(nm) + '। সদস্য নম্বর: ' + no;
-            } else {
-              sh.getRange(row, cSt).setValue('বাতিল');
-              good = true; msg = '✖ আবেদন বাতিল করা হয়েছে — ' + esc_(nm) + '।';
-            }
-            if (verdict === 'approve') {      // অনুমোদিত আবেদন সব তথ্যসহ "দাতা সদস্য তালিকা" ট্যাবে কপি হয় (মূল ট্যাবেও থাকে)
-              var msh = sheet_(CONFIG.DONOR_MEMBERS_TAB, APPLY_HEADERS), n = sh.getLastColumn(), dest = msh.getLastRow() + 1;
-              if (msh.getLastColumn() < n) msh.insertColumnsAfter(msh.getLastColumn(), n - msh.getLastColumn());
-              sh.getRange(row, 1, 1, n).copyTo(msh.getRange(dest, 1, 1, n));
-              msh.setRowHeight(dest, 100);
-            }
-            try { CacheService.getScriptCache().remove('donor_list'); } catch (e2) {}
-          }
-        }
-      } finally { lock.releaseLock(); }
-    }
-  } catch (err) { console.error(err && err.stack || err); msg = 'সমস্যা হয়েছে, আবার চেষ্টা করুন।'; }
-  return { ok: true, good: good, msg: msg };
-}
 
-// ওয়েবসাইটের দাতা তালিকা: শুধু অনুমোদিতদের নাম, সদস্য নম্বর ও তালিকাভুক্তির তারিখ (ফোন/ঠিকানা কখনো যায় না)
-function donorList_() {
-  var cache = CacheService.getScriptCache(), hit = cache.get('donor_list');
-  if (hit) return JSON.parse(hit);
-  var ss = SpreadsheetApp.openById(CONFIG.SHEET_ID), sh = ss.getSheetByName(CONFIG.DONOR_MEMBERS_TAB), items = [];
-  if (sh && sh.getLastRow() > 1) {
-    var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
-    var vals = sh.getRange(2, 1, sh.getLastRow() - 1, head.length).getDisplayValues();
-    var cS = head.indexOf('অনুমোদনের অবস্থা'), cN = head.indexOf('নাম (বাংলা)'), cNo = head.indexOf('সদস্য নম্বর'), cD = head.indexOf('তালিকাভুক্তির তারিখ'), cK = head.indexOf('দাতার ধরণ');
-    vals.forEach(function (r) {
-      if (r[cNo] && r[cS] === 'অনুমোদিত') items.push({ no: r[cNo], name: normName_(r[cN]), date: r[cD], kind: r[cK] });
-    });
-    items.sort(function (a, b) { return a.no < b.no ? -1 : a.no > b.no ? 1 : 0; });
-  }
-  var out = { ok: true, items: items };
-  cache.put('donor_list', JSON.stringify(out), 300);
-  return out;
-}
 
 // ---------------------------------------------------------------- ২) পিডিএফ ও ছবি সংরক্ষণ
 // টোকেন যাচাই: ফরম নম্বর + টোকেন মিললে (সারি, ধরণ) ফেরত দেয়
@@ -796,7 +691,7 @@ function savePdf_(req) {
   if (bytes.length < 1000 || bytes.length > CONFIG.MAX_PDF_BYTES) return { ok: false, error: 'bad size' };
   if (String.fromCharCode(bytes[0] & 255, bytes[1] & 255, bytes[2] & 255, bytes[3] & 255) !== '%PDF') return { ok: false, error: 'not pdf' };
 
-  var sh = sheet_(a.type === 'donor' ? CONFIG.DONOR_TAB : CONFIG.APPLY_TAB, APPLY_HEADERS);
+  var sh = sheet_(CONFIG.APPLY_TAB, APPLY_HEADERS);
   try {
     var file = DriveApp.getFolderById(CONFIG.FOLDERS[a.type])
       .createFile(Utilities.newBlob(bytes, 'application/pdf', req.formNo + '_' + safeName_(req.nameEn) + '.pdf'));
@@ -821,7 +716,7 @@ function savePhoto_(req) {
   if (bytes.length < 200 || bytes.length > CONFIG.MAX_PHOTO_BYTES) return { ok: false, error: 'bad size' };
   if ((bytes[0] & 255) !== 0xFF || (bytes[1] & 255) !== 0xD8) return { ok: false, error: 'not jpeg' };
 
-  var sh = sheet_(a.type === 'donor' ? CONFIG.DONOR_TAB : CONFIG.APPLY_TAB, APPLY_HEADERS);
+  var sh = sheet_(CONFIG.APPLY_TAB, APPLY_HEADERS);
   try {
     var file = DriveApp.getFolderById(CONFIG.FOLDERS[a.type])
       .createFile(Utilities.newBlob(bytes, 'image/jpeg', req.formNo + '_' + safeName_(req.nameEn) + '.jpg'));

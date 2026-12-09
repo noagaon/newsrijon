@@ -6,6 +6,7 @@
   var q = new URLSearchParams(location.search), rid = q.get('rid') || '', v = q.get('v') || '', u = q.get('u') || '', sig = q.get('sig') || '';
   var ok = v === 'approve', don = q.get('t') === 'd', rec = q.get('t') === 'r', what = don ? 'দাতা আবেদন' : rec ? 'চাঁদা রসিদ সংরক্ষণের অনুমতি' : 'অনুমতির অনুরোধ';
   if (rec) URL_ = CF.RECEIPT_URL;
+  if (don) URL_ = CF.DONOR_URL;
   function card(cls, h, extra) { box.innerHTML = '<div class="vf-card ' + cls + '"><h2>' + h + '</h2>' + (extra || '') + '</div>'; }
   if (!/^[0-9a-f]{32}$/.test(rid) || (v !== 'approve' && v !== 'reject') || !sig || !URL_) return card('vf-warn', 'লিংকটি সঠিক নয়।');
   card(ok ? 'vf-ok' : 'vf-warn', ok ? what + ' অনুমোদন করবেন?' : what + ' বাতিল করবেন?',

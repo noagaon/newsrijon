@@ -1,7 +1,7 @@
 /* দাতা তালিকা: অনুমোদিত দাতাদের নাম, সদস্য নম্বর ও তালিকাভুক্তির তারিখ সার্ভার থেকে এসে নিজে থেকে বসে */
 (function () {
   'use strict';
-  var box = document.getElementById('donorList'), URL_ = (window.SRIJON_CONFIG || {}).APPS_SCRIPT_URL;
+  var box = document.getElementById('donorList'), URL_ = (window.SRIJON_CONFIG || {}).DONOR_URL;
   if (!box || !URL_) return;
   var BN = '০১২৩৪৫৬৭৮৯';
   function bn(s) { return String(s).replace(/\d/g, function (c) { return BN.charAt(c); }); }

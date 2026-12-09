@@ -6,5 +6,7 @@ window.SRIJON_CONFIG = {
   HELP_URL: 'https://script.google.com/macros/s/AKfycbwFQ2iN7HKa3jKpfaD0B_5Z5BoOXY1sgZt3WdvyZ9itDOtdYqZXqEy1mvFfc0YR2Z4nsA/exec',
   // সদস্য অ্যাকাউন্ট ব্যাকএন্ডের (apps-script/account) ওয়েব অ্যাপ লিংক বসান
   ACCOUNT_URL: 'https://script.google.com/macros/s/AKfycbwMoUzsonbTQld54TqOPaukigErlfkN5ZGiW8qnq7oVfWAG6xMBG3UvjrTmOUCM56uXJw/exec',
+  // দাতা সদস্যের আলাদা Apps Script প্রজেক্টের ওয়েব অ্যাপ লিংক (apps-script/donor/Code.gs ডিপ্লয় করে এখানে বসান)
+  DONOR_URL: '',
   APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbzTWo1I6LaAeZos36cV8hz2d1YrePtvtdgpfjtkYEhZgkrgEB33i07LHnPonAgwSLM9ew/exec'
 };

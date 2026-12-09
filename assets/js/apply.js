@@ -667,7 +667,7 @@
       religion: val('religion') === '__other' ? val('religionOther') : val('religion'),
       nid: en(val('nid')).replace(/[\s-]/g, ''), birthReg: '',
       phone: en(val('phone')).replace(/[\s-]/g, ''), whatsapp: en(val('whatsapp')).replace(/[\s-]/g, ''), email: val('email'),
-      perm: perm, addrSame: false, cur: cur, currentText: addrText(cur),
+      perm: perm, addrSame: same, cur: cur, currentText: addrText(cur),
       country: 'বাংলাদেশ', countryType: 'বাংলাদেশ', website: form.website.value, accessId: '',
       dbRow: donorPick && donorPick.n === val('nameBn') && val('donorKind') === 'noagaon' ? donorPick.k : 0
     };
@@ -714,7 +714,9 @@
 
   // ---------- নেটওয়ার্ক ----------
   function post(payload) {
-    return fetch(CFG.APPS_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) })
+    var url = DONOR ? CFG.DONOR_URL : CFG.APPS_SCRIPT_URL;      // দাতা সদস্যের জন্য আলাদা স্ক্রিপ্ট
+    if (!url) return Promise.reject(new Error('no url'));
+    return fetch(url, { method: 'POST', body: JSON.stringify(payload) })
       .then(function (r) { return r.json(); });
   }
 
