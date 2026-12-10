@@ -193,6 +193,13 @@ function sign_(rid, verdict, idx) {
 var HONOR_RE = /^(মোঃ|মো\.|মোহাম্মদ|মুহাম্মদ|মোহাঃ|মোছাঃ|মোছাম্মৎ|মোসাঃ|মোসাম্মৎ)\s+/;
 var BN_NAME_RE = /^[\u0980-\u09FF\u200c\u200d\s.\-]+$/;
 var EN_NAME_RE = /^[A-Za-z\s.\-']+$/;
+// ব্লক করা নাম: এই নামে আবেদন/অনুমতি চলবে না (ফাঁকা/বিশেষ অক্ষর বাদ দিয়ে মেলানো হয়)
+var BLOCKED_NAMES = ['মোজাহিদ আহমদ'];
+function isBlocked_(name) {
+  var n = String(name || '').replace(/[\s\u200b-\u200d\u00a0]+/g, '');
+  return BLOCKED_NAMES.some(function (b) { return b.replace(/\s+/g, '') === n; });
+}
+
 function normName_(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
 
 function dbSheet_() {
@@ -308,6 +315,7 @@ function submit_(d) {
     if (!String(d[required[i]] || '').trim()) return { ok: false, error: 'missing ' + required[i] };
   }
   if (!BN_NAME_RE.test(String(d.nameBn))) return { ok: false, error: 'nameBn must be bengali' };
+  if (isBlocked_(d.nameBn)) return { ok: false, error: 'blocked' };
   if (String(d.nameEn || '').trim() && !EN_NAME_RE.test(String(d.nameEn))) return { ok: false, error: 'nameEn must be english' };
   if (d.email && !/^[\x21-\x7E]+$/.test(String(d.email))) return { ok: false, error: 'email must be english' };
   var cu = d.cur || {};
