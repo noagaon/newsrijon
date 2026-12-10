@@ -194,10 +194,13 @@ var HONOR_RE = /^(মোঃ|মো\.|মোহাম্মদ|মুহাম্
 var BN_NAME_RE = /^[\u0980-\u09FF\u200c\u200d\s.\-]+$/;
 var EN_NAME_RE = /^[A-Za-z\s.\-']+$/;
 // ব্লক করা নাম: এই নামে আবেদন/অনুমতি চলবে না (ফাঁকা/বিশেষ অক্ষর বাদ দিয়ে মেলানো হয়)
-var BLOCKED_NAMES = ['মোজাহিদ আহমদ'];
+var BLOCKED_NAMES = ['মোজাহিদ আহমদ', 'মোজাহিদ আহমেদ', 'মুজাহিদ আহমদ', 'মুজাহিদ আহমেদ', 'মোজাহেদ আহমদ', 'মোজাহিদ আহম্মদ', 'মুজাহিদ আহম্মদ'];
+function blockKey_(s) {      // ইউনিকোডের রূপভেদ (ো/য়), ফাঁকা ও অদৃশ্য অক্ষর বাদ দিয়ে তুলনার চাবি
+  return String(s || '').normalize('NFC').replace('\u09cb', '\u09c7\u09be').replace('\u09df', '\u09af\u09bc').replace(/[\s\u200b-\u200d\u00a0\u2060\ufeff]+/g, '');
+}
 function isBlocked_(name) {
-  var n = String(name || '').replace(/[\s\u200b-\u200d\u00a0]+/g, '');
-  return BLOCKED_NAMES.some(function (b) { return b.replace(/\s+/g, '') === n; });
+  var n = blockKey_(name);
+  return BLOCKED_NAMES.some(function (b) { return blockKey_(b) === n; });
 }
 
 function normName_(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
