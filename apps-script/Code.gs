@@ -33,8 +33,8 @@ var CONFIG = {
   MAX_PDF_BYTES: 4 * 1024 * 1024,
 
   // নামের ডাটাবেইজ (সাজেশনের জন্য): ট্যাবের নাম দিন; ফাঁকা রাখলে আবেদন/অনুমতি/মতামত বাদে প্রথম যে ট্যাবে 'নাম' ও 'পিতা' কলাম আছে সেটি নেবে
-  DB_TAB: '',
-  SUGGEST_MAX: 8,
+  DB_TAB: 'জনতালিকা',        // নামের ডাটাবেইজের ট্যাব (নামের ফাঁকা/অদৃশ্য অক্ষরের পার্থক্য উপেক্ষা করে খোঁজে; না পেলে আগের মতো নিজে বেছে নেয়)
+  SUGGEST_MAX: 12,
   SUGGEST_MAX_PER_MIN: 90,        // সব ব্যবহারকারী মিলে প্রতি মিনিটে সর্বোচ্চ সাজেশন-অনুরোধ (তালিকা টেনে নেওয়া ঠেকাতে)
 
   // অনুমতি-ব্যবস্থা
@@ -282,7 +282,9 @@ function normName_(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
 function dbSheet_() {
   var ss = SpreadsheetApp.openById(CONFIG.SHEET_ID);
   var skip = [CONFIG.APPLY_TAB, 'আবেদন', 'প্রাথমিক দাতা আবেদন ফরম', 'দাতা সদস্য তালিকা', 'দাতা আবেদন', CONFIG.PERMIT_TAB, CONFIG.FEEDBACK_TAB];
-  var list = CONFIG.DB_TAB ? [ss.getSheetByName(CONFIG.DB_TAB)] : ss.getSheets().filter(function (s) { return skip.indexOf(s.getName()) < 0; });
+  var list = [];
+  if (CONFIG.DB_TAB) list = ss.getSheets().filter(function (s) { return blockKey_(s.getName()) === blockKey_(CONFIG.DB_TAB); });
+  if (!list.length) list = ss.getSheets().filter(function (s) { return skip.indexOf(s.getName()) < 0; });
   for (var i = 0; i < list.length; i++) {
     var sh = list[i]; if (!sh) continue;
     var cols = dbCols_(sh);
@@ -373,11 +375,13 @@ function suggest_(r) {
   var cnt = Number(cache.get(key) || 0) + 1;
   cache.put(key, String(cnt), 120);
   if (cnt > CONFIG.SUGGEST_MAX_PER_MIN) return { ok: false, error: 'busy' };
-  var items = [], all = dbLoad_();
+  var items = [], rest = [], all = dbLoad_(), qk = blockKey_(q);
   for (var i = 0; i < all.length && items.length < CONFIG.SUGGEST_MAX; i++) {
-    var n = all[i].n;
-    if (n.indexOf(q) === 0 || n.replace(HONOR_RE, '').indexOf(q) === 0) items.push({ k: all[i].r, n: n, m: all[i].m });
+    var n = all[i].n, nk = blockKey_(n);
+    if (nk.indexOf(qk) === 0 || blockKey_(n.replace(HONOR_RE, '')).indexOf(qk) === 0) items.push({ k: all[i].r, n: n, m: all[i].m });      // নামের শুরুর মিল আগে
+    else if (rest.length < CONFIG.SUGGEST_MAX && qk.length >= 2 && nk.indexOf(qk) > 0) rest.push({ k: all[i].r, n: n, m: all[i].m });      // নামের মাঝের অংশের মিল পরে
   }
+  items = items.concat(rest).slice(0, CONFIG.SUGGEST_MAX);
   return { ok: true, items: items };
 }
 
