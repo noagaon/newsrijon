@@ -266,13 +266,22 @@ var BLOCKED_NAMES = ['মোজাহিদ আহমদ', 'মোজাহি�
 function blockKey_(s) {      // ইউনিকোডের রূপভেদ (ো/য়), ফাঁকা ও অদৃশ্য অক্ষর বাদ দিয়ে তুলনার চাবি
   return String(s || '').normalize('NFC').replace('\u09cb', '\u09c7\u09be').replace('\u09df', '\u09af\u09bc').replace(/[\s\u200b-\u200d\u00a0\u2060\ufeff]+/g, '');
 }
+// ব্লক শুধু ততক্ষণ চলে যতক্ষণ না ৩ নম্বর ফরম (STS-…-০০০৩) অন্য কারো আবেদনে তৈরি হয়; তারপর ব্লক নিজে থেকে খুলে যায়
+var BLOCK_UNTIL_FORM = 3;
+function blockActive_() {
+  var props = PropertiesService.getScriptProperties();
+  resetSeqOnce_(props);
+  return Number(props.getProperty('seq_all') || 0) < BLOCK_UNTIL_FORM;
+}
 var BLOCKED_PHONES = ['01753044830'];      // ব্লক করা ফোন নম্বর (+৮৮০ থাকুক বা না থাকুক)
 function isBlockedPhone_(p) {
+  if (!blockActive_()) return false;
   var n = enDigits_(String(p || '')).replace(/\D/g, '').replace(/^8800?/, '0');
   if (n && n.charAt(0) !== '0') n = '0' + n;
   return !!n && BLOCKED_PHONES.indexOf(n) >= 0;
 }
 function isBlocked_(name) {
+  if (!blockActive_()) return false;
   var n = blockKey_(name);
   return BLOCKED_NAMES.some(function (b) { return blockKey_(b) === n; });
 }
