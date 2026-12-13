@@ -249,8 +249,19 @@
       text(ctx, WORD, 0, 78, 700, fs, 'rgba(255,255,255,.5)', SERIF, 'left'); text(ctx, 'MEMBER', 0, 78 + Math.round(fs * 1.02), 700, fs, 'rgba(255,255,255,.5)', SERIF, 'left'); ctx.restore();
     }
     // নাম, নম্বর
-    var tx = ex ? 470 : 320, tw = ex ? W - 470 - 50 : W - 320 - 80, y = 1307, nl = wrapLines(ctx, d.name, tw, 700, 104, FIXF), nsz = nl.length > 1 ? 88 : 104;
+    // নাম ও তার নিচের লেখাগুলো একটি গ্রুপ: নাম লম্বা হলে নাম ভাঙে না — পুরো গ্রুপ বাঁ দিকে লাল দাগ (xMin) পর্যন্ত সরে আসে;
+    // তাতেও না ধরলে নামের ফন্ট ধীরে ধীরে ছোট হয় (ন্যূনতম ৫৬), এরপরও না ধরলে তবেই দুই লাইনে
+    var xDef = ex ? 470 : 320, xMin = ex ? 470 : 200, xRight = ex ? W - 50 : W - 80, y = 1307, nsz = 104;
+    font(ctx, 700, nsz, FIXF);
+    var nw = ctx.measureText(d.name).width, tx = xDef;
+    if (nw > xRight - xDef) {
+      tx = Math.max(xMin, Math.round(xRight - nw));
+      while (nsz > 56 && ctx.measureText(d.name).width > xRight - tx) { nsz -= 2; font(ctx, 700, nsz, FIXF); }
+    }
+    var tw = xRight - tx, nl = wrapLines(ctx, d.name, tw, 700, nsz, FIXF);
+    if (nl.length > 1) nsz = 56;
     wrapLines(ctx, d.name, tw, 700, nsz, FIXF).slice(0, 2).forEach(function (ln) { text(ctx, ln, tx, y, 700, nsz, '#111', FIXF, 'left', tw); y += nsz + 14; });
+    if (nl.length < 2) y += 104 - nsz;      // ফন্ট ছোট হলেও নিচের লেখাগুলোর অবস্থান একই থাকে
     y += 8; text(ctx, d.type, tx, y, 600, 62, OR, FIXF, 'left', tw); y += 66;
     text(ctx, 'সদস্য নম্বর # ' + d.no, tx, y, 500, 52, '#222', SANS, 'left', tw); y += 56;
     if (d.date) text(ctx, 'সদস্যপদ লাভের তারিখ: ' + bn(d.date), tx, y, 400, 40, '#444', FIXF, 'left', tw);
