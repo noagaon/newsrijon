@@ -73,6 +73,6 @@
       else status('error', 'এই ব্রাউজারে সরাসরি শেয়ার সম্ভব নয়; কার্ড ডাউনলোড করে শেয়ার করুন।');
     }, 'image/png');
   });
-  Promise.all([load('../assets/img/victory-template.jpg'), fonts()]).then(function (r) { tpl = r[0]; draw(); });
+  Promise.all([load('../assets/img/victory-template-v2.jpg'), fonts()]).then(function (r) { tpl = r[0]; draw(); });
   draw();
 })();

@@ -284,7 +284,7 @@ def build_pages():
     import card_page
     html = page('members', card_page.body(), '<script src="../assets/js/members.js"></script><script src="../assets/js/pdf-form.js"></script><script src="../assets/js/qr.js"></script><script src="../assets/js/card.js" defer></script>', title='সদস্য কার্ড তৈরি', parent='members')
     import victory_page
-    write('pages/victory-card.html', page('forms', victory_page.body(), '<script src="../assets/js/victory.js" defer></script>', title='বিজয় দিবসের ফটোকার্ড', parent='forms'))
+    write('pages/victory-card.html', page('forms', victory_page.body(), '<script src="../assets/js/victory.js?v=2" defer></script>', title='বিজয় দিবসের ফটোকার্ড', parent='forms'))
     import account_page
     NOIDX = lambda h: h.replace('</head>', '<meta name="robots" content="noindex,nofollow">\n</head>', 1)
     ACC_JS = '<script src="../config.js"></script><script src="../assets/js/members.js"></script><script src="../assets/js/pdf-form.js"></script><script src="../assets/js/qr.js"></script><script src="../assets/js/card.js" defer></script><script src="../assets/js/account.js" defer></script>'
