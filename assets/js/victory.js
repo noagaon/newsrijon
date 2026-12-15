@@ -10,7 +10,7 @@
   var S = '"Noto Sans Bengali","Hind Siliguri","Kalpurush","Nikosh","SolaimanLipi","Siyam Rupali","Vrinda",sans-serif';
   var tpl = null, photo = null, timer = null;
   var CX = 500, CY = 578, R = 122;      // ছবির গোল ফ্রেম (টেমপ্লেটের মাপে)
-  var NX = 340, NY = 886;               // নামের কেন্দ্র
+  var NX = 340, NY = 880, OY = 949;     // নাম ও সংগঠনের নামের কেন্দ্র (মাঝে যথেষ্ট ফাঁক)
 
   function load(src) { return new Promise(function (r) { var i = new Image(); i.onload = function () { r(i); }; i.onerror = function () { r(null); }; i.src = src; }); }
   function status(c, m) { var s = $('vStatus'); s.className = 'status' + (c ? ' ' + c : ''); s.textContent = m || ''; }
@@ -46,6 +46,7 @@
     ctx.restore();
     ctx.strokeStyle = '#137747'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(CX, CY, R + 2, 0, 7); ctx.stroke();
     text(name, NX, NY, 700, 40, '#137747', F, 'center', 430);
+    text('সৃজনশীল তরুণ সংঘ', NX, OY, 700, 54, '#111', F, 'center', 505);
   }
   function schedule() { clearTimeout(timer); timer = setTimeout(draw, 80); }
 
