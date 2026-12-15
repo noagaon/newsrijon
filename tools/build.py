@@ -234,6 +234,7 @@ def build_pages():
                      ('🤝', 'সহযোগিতা করুন', 'আর্থিক বা অন্য কোনোভাবে সংগঠনের পাশে দাঁড়ানোর নিয়ম ও তথ্য।', 'pages/support.html'),
                      ('🆘', 'সহযোগিতা চাই', 'প্রয়োজনে সংগঠনের কাছে সহায়তা চেয়ে আবেদন করার ফরম।', 'pages/help.html'),
                      ('🪪', 'সদস্য কার্ড তৈরি', 'সদস্যের পরিচয়পত্র তৈরি ও ডাউনলোড করার ফরম।', 'pages/member-card.html'),
+                     ('🇧🇩', 'বিজয় দিবসের ফটোকার্ড', 'নিজের নাম ও ছবি দিয়ে মহান বিজয় দিবসের শুভেচ্ছা-ফটোকার্ড বানিয়ে ডাউনলোড ও শেয়ার করুন।', 'pages/victory-card.html'),
                      ('👤', 'আমার সৃজন', 'সদস্যের নিজস্ব অ্যাকাউন্ট: প্রোফাইল, আইডি কার্ড ও তথ্য দেখা।', 'pages/mysrijon.html'),
                      ('💬', 'মতামত দিন', 'সংগঠন সম্পর্কে আপনার পরামর্শ, অভিযোগ বা মতামত জানানোর ফরম।', 'pages/feedback.html')]
             body = (p('সংগঠনের সব ফরম এক জায়গায় পাওয়ার জন্যই এই পেইজ। সদস্য হওয়া, দাতা হওয়া, চাঁদা জমার রসিদ নেওয়া, সহযোগিতা করা বা চাওয়া এবং মতামত জানানো, সবকিছুর ফরম এখানে সাজানো আছে।')
@@ -282,6 +283,8 @@ def build_pages():
     write('pages/subscription-receipt.html', page('support', receipt_page.body(), '<script src="../config.js"></script><script src="../assets/js/members.js"></script><script src="../assets/js/pdf-form.js"></script><script src="../assets/js/receipt-pdf.js"></script><script src="../assets/js/receipt.js" defer></script>', title='চাঁদা জমাদানের রসিদ', parent='support', crumb='চাঁদা জমা দিন'))
     import card_page
     html = page('members', card_page.body(), '<script src="../assets/js/members.js"></script><script src="../assets/js/pdf-form.js"></script><script src="../assets/js/qr.js"></script><script src="../assets/js/card.js" defer></script>', title='সদস্য কার্ড তৈরি', parent='members')
+    import victory_page
+    write('pages/victory-card.html', page('forms', victory_page.body(), '<script src="../assets/js/victory.js" defer></script>', title='বিজয় দিবসের ফটোকার্ড', parent='forms'))
     import account_page
     NOIDX = lambda h: h.replace('</head>', '<meta name="robots" content="noindex,nofollow">\n</head>', 1)
     ACC_JS = '<script src="../config.js"></script><script src="../assets/js/members.js"></script><script src="../assets/js/pdf-form.js"></script><script src="../assets/js/qr.js"></script><script src="../assets/js/card.js" defer></script><script src="../assets/js/account.js" defer></script>'
