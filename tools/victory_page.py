@@ -23,6 +23,6 @@ def body():
     <button class="btn btn-outline" type="button" id="vShare">📤 শেয়ার করুন</button>
   </div>
 </form>
-<div class="card-preview"><figure class="portrait" style="flex:1 1 320px;max-width:520px"><canvas id="cvVictory" width="1080" height="1560"></canvas><figcaption>বিজয় দিবসের ফটোকার্ড</figcaption></figure></div>
+<div class="card-preview"><figure class="portrait" style="flex:1 1 320px;max-width:520px"><canvas id="cvVictory" width="1362" height="1970"></canvas><figcaption>বিজয় দিবসের ফটোকার্ড</figcaption></figure></div>
 </div>'''
     )
