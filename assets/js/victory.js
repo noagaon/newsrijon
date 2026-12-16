@@ -66,6 +66,13 @@
     im.onerror = function () { status('error', 'ছবিটি পড়া যায়নি, অন্য ছবি দিন।'); };
     im.src = URL.createObjectURL(f);
   });
+  var LINK = 'https://noagaon.github.io/srijonshil2011.com/pages/victory-card.html';
+  var CAP = 'মহান বিজয় দিবসের শুভেচ্ছা! 🇧🇩\nআপনিও নিজের ছবি ও নাম দিয়ে ফটোকার্ড বানান: ' + LINK;
+  $('vCopy').addEventListener('click', function () {
+    function ok() { status('success', 'ক্যাপশন কপি হয়েছে। ফেসবুক পোস্টে পেস্ট করুন — লিংকে ট্যাপ করলেই সবাই সরাসরি কার্ড বানানোর পেজে আসবে।'); }
+    function bad() { status('error', 'কপি করা যায়নি। এই লেখাটি নিজে কপি করুন: ' + CAP); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(CAP).then(ok, bad); else bad();
+  });
   function fname() { return 'Victory-Day-' + (($('vName').value || 'card').trim().replace(/[^\wঀ-৿]+/g, '-').slice(0, 30) || 'card') + '.png'; }
   $('vPng').addEventListener('click', function () {
     draw(); cv.toBlob(function (b) {
@@ -76,8 +83,8 @@
   $('vShare').addEventListener('click', function () {
     draw(); cv.toBlob(function (b) {
       var file = new File([b], fname(), { type: 'image/png' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: 'মহান বিজয় দিবসের শুভেচ্ছা' }).catch(function () {});
-      else status('error', 'এই ব্রাউজারে সরাসরি শেয়ার সম্ভব নয়; কার্ড ডাউনলোড করে শেয়ার করুন।');
+      if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: 'মহান বিজয় দিবসের শুভেচ্ছা', text: CAP }).catch(function () {});
+      else status('error', 'এই ব্রাউজারে সরাসরি শেয়ার সম্ভব নয়; কার্ড ডাউনলোড করে "ক্যাপশন কপি" চেপে পোস্টে পেস্ট করুন।');
     }, 'image/png');
   });
   Promise.all([load('../assets/img/victory-template-v2.jpg'), load('../assets/img/victory-qr.png'), fonts()]).then(function (r) { tpl = r[0]; qr = r[1]; draw(); });
