@@ -8,7 +8,7 @@
   var ctx = cv.getContext('2d');
   var F = '"Noto Serif Bengali","Noto Sans Bengali","Hind Siliguri","Kalpurush","Nikosh","SolaimanLipi","Siyam Rupali","Vrinda",serif';
   var S = '"Noto Sans Bengali","Hind Siliguri","Kalpurush","Nikosh","SolaimanLipi","Siyam Rupali","Vrinda",sans-serif';
-  var tpl = null, photo = null, timer = null;
+  var tpl = null, photo = null, qr = null, timer = null;
   var CX = 500, CY = 572;      // ছবির গোল ফ্রেম (টেমপ্লেটের মাপে)
   var NX = 340, NY = 880, OY = 949;     // নাম ও সংগঠনের নামের কেন্দ্র (মাঝে যথেষ্ট ফাঁক)
 
@@ -48,6 +48,11 @@
     ctx.restore();
     ctx.strokeStyle = '#137747'; ctx.lineWidth = 4; rr(CX - HW - 2, CY - HH - 2, 2 * HW + 4, 2 * HH + 4, RR + 2); ctx.stroke();
     if (name) text(name, NX, NY, 700, 40, '#137747', F, 'center', 430);
+    // কিউআর: স্ক্যান করলে সরাসরি এই ফটোকার্ড বানানোর পেজে আসবে
+    if (qr) {
+      ctx.fillStyle = '#fff'; ctx.fillRect(583, 800, 84, 84); ctx.drawImage(qr, 585, 802, 80, 80);
+      text('স্ক্যান করে', 625, 896, 700, 12, '#137747', S, 'center'); text('আপনিও বানান', 625, 911, 700, 12, '#137747', S, 'center');
+    }
     text('সৃজনশীল তরুণ সংঘ', NX, OY, 700, 54, '#111', F, 'center', 505);
   }
   function schedule() { clearTimeout(timer); timer = setTimeout(draw, 80); }
@@ -75,6 +80,6 @@
       else status('error', 'এই ব্রাউজারে সরাসরি শেয়ার সম্ভব নয়; কার্ড ডাউনলোড করে শেয়ার করুন।');
     }, 'image/png');
   });
-  Promise.all([load('../assets/img/victory-template-v2.jpg'), fonts()]).then(function (r) { tpl = r[0]; draw(); });
+  Promise.all([load('../assets/img/victory-template-v2.jpg'), load('../assets/img/victory-qr.png'), fonts()]).then(function (r) { tpl = r[0]; qr = r[1]; draw(); });
   draw();
 })();
