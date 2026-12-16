@@ -9,7 +9,7 @@
   var F = '"Noto Serif Bengali","Noto Sans Bengali","Hind Siliguri","Kalpurush","Nikosh","SolaimanLipi","Siyam Rupali","Vrinda",serif';
   var S = '"Noto Sans Bengali","Hind Siliguri","Kalpurush","Nikosh","SolaimanLipi","Siyam Rupali","Vrinda",sans-serif';
   var tpl = null, photo = null, timer = null;
-  var CX = 500, CY = 578, R = 122;      // ছবির গোল ফ্রেম (টেমপ্লেটের মাপে)
+  var CX = 500, CY = 572;      // ছবির গোল ফ্রেম (টেমপ্লেটের মাপে)
   var NX = 340, NY = 880, OY = 949;     // নাম ও সংগঠনের নামের কেন্দ্র (মাঝে যথেষ্ট ফাঁক)
 
   function load(src) { return new Promise(function (r) { var i = new Image(); i.onload = function () { r(i); }; i.onerror = function () { r(null); }; i.src = src; }); }
@@ -26,26 +26,28 @@
     ctx.fillStyle = color; ctx.textAlign = align || 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y);
   }
   function draw() {
-    var name = ($('vName').value || '').trim() || 'আপনার নাম';
+    var name = ($('vName').value || '').trim();
     ctx.setTransform(K, 0, 0, K, 0, 0);
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, TW, TH);
     if (tpl) ctx.drawImage(tpl, 0, 0, TW, TH);
-    // ছবির চারপাশের হালকা নীল বৃত্ত
-    [[R + 46, 'rgba(120,180,235,.16)'], [R + 28, 'rgba(100,168,232,.26)'], [R + 12, 'rgba(255,255,255,.96)']].forEach(function (c) { ctx.fillStyle = c[1]; ctx.beginPath(); ctx.arc(CX, CY, c[0], 0, 7); ctx.fill(); });
-    ctx.save(); ctx.beginPath(); ctx.arc(CX, CY, R, 0, 7); ctx.clip();
-    ctx.fillStyle = '#e3eee8'; ctx.fillRect(CX - R, CY - R, 2 * R, 2 * R);
+    // ছবির ফ্রেম: লম্বাটে, গোলাকার কোণার আয়তক্ষেত্র; চারপাশে হালকা নীল স্তর
+    var HW = 120, HH = 160, RR = 38;
+    function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+    [[46, 'rgba(120,180,235,.16)'], [28, 'rgba(100,168,232,.26)'], [12, 'rgba(255,255,255,.96)']].forEach(function (c) { ctx.fillStyle = c[1]; rr(CX - HW - c[0], CY - HH - c[0], 2 * (HW + c[0]), 2 * (HH + c[0]), RR + c[0]); ctx.fill(); });
+    ctx.save(); rr(CX - HW, CY - HH, 2 * HW, 2 * HH, RR); ctx.clip();
+    ctx.fillStyle = '#e3eee8'; ctx.fillRect(CX - HW, CY - HH, 2 * HW, 2 * HH);
     if (photo) {
       var zoom = parseFloat($('vZoom').value) || 1, px = parseFloat($('vPx').value) / 100, py = parseFloat($('vPy').value) / 100;
-      var sc = Math.max(2 * R / photo.width, 2 * R / photo.height) * zoom, w = photo.width * sc, h = photo.height * sc;
-      ctx.drawImage(photo, CX - w / 2 + px * R, CY - h / 2 + py * R, w, h);
+      var sc = Math.max(2 * HW / photo.width, 2 * HH / photo.height) * zoom, w = photo.width * sc, h = photo.height * sc;
+      ctx.drawImage(photo, CX - w / 2 + px * HW, CY - h / 2 + py * HH, w, h);
     } else {
-      ctx.fillStyle = '#b4cbbd'; ctx.beginPath(); ctx.arc(CX, CY - R * .2, R * .3, 0, 7); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(CX, CY + R * .62, R * .62, R * .46, 0, 0, 7); ctx.fill();
-      text('ছবি দিন', CX, CY + R * .8, 700, 22, '#4f6b5c', S, 'center');
+      ctx.fillStyle = '#b4cbbd'; ctx.beginPath(); ctx.arc(CX, CY - HH * .15, HW * .32, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(CX, CY + HH * .5, HW * .66, HH * .3, 0, 0, 7); ctx.fill();
+      text('ছবি দিন', CX, CY + HH * .72, 700, 22, '#4f6b5c', S, 'center');
     }
     ctx.restore();
-    ctx.strokeStyle = '#137747'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(CX, CY, R + 2, 0, 7); ctx.stroke();
-    text(name, NX, NY, 700, 40, '#137747', F, 'center', 430);
+    ctx.strokeStyle = '#137747'; ctx.lineWidth = 4; rr(CX - HW - 2, CY - HH - 2, 2 * HW + 4, 2 * HH + 4, RR + 2); ctx.stroke();
+    if (name) text(name, NX, NY, 700, 40, '#137747', F, 'center', 430);
     text('সৃজনশীল তরুণ সংঘ', NX, OY, 700, 54, '#111', F, 'center', 505);
   }
   function schedule() { clearTimeout(timer); timer = setTimeout(draw, 80); }
