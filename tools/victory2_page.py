@@ -20,6 +20,7 @@ def body():
   <div class="rcpt-tools">
     <button class="btn btn-primary" type="button" id="v2Png" disabled>⬇️ কার্ড ডাউনলোড (ছবি)</button>
     <button class="btn btn-outline" type="button" id="v2Share" disabled>📤 শেয়ার করুন</button>
+    <button class="btn btn-outline" type="button" id="v2Copy">📋 ক্যাপশন কপি</button>
   </div>
 </form>
 <div class="card-preview"><figure class="portrait" style="flex:1 1 320px;max-width:520px"><canvas id="cvVictory2" width="864" height="1152"></canvas><figcaption>বিজয় দিবস ফটোকার্ড-২</figcaption></figure></div>

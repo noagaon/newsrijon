@@ -3,7 +3,10 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var cv = $('cvVictory2'); if (!cv) return;
-  var ctx = cv.getContext('2d'), tpl = null, cut = null, busy = false;
+  var ctx = cv.getContext('2d'), tpl = null, cut = null, qr = null, busy = false;
+  var S = '"Noto Sans Bengali","Hind Siliguri","Kalpurush","Nikosh","SolaimanLipi","Siyam Rupali","Vrinda",sans-serif';
+  var LINK = 'https://noagaon.github.io/srijonshil2011.com/pages/victory-card-2.html';
+  var CAP = 'মহান বিজয় দিবসের শুভেচ্ছা! 🇧🇩\nআপনিও নিজের ছবি দিয়ে ফটোকার্ড বানান: ' + LINK;
   var LIB = 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm';
 
   function status(c, m) { var s = $('v2Status'); s.className = 'status' + (c ? ' ' + c : ''); s.textContent = m || ''; }
@@ -11,6 +14,15 @@
     var W = cv.width, H = cv.height;
     ctx.clearRect(0, 0, W, H);
     if (tpl) ctx.drawImage(tpl, 0, 0, W, H);
+    if (!cut) {
+      // ছবি না থাকলে "ছবি দিন" — এতে ট্যাপ করলেই ছবি বাছাই খুলবে
+      ctx.save(); ctx.globalAlpha = .55; ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(W * .47, H * .56, W * .07, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(W * .47, H * .56 + W * .19, W * .15, W * .1, 0, Math.PI, 0); ctx.fill(); ctx.restore();
+      ctx.font = '700 ' + Math.round(W * .05) + 'px ' + S; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillText(busy ? 'অপেক্ষা করুন…' : '📷 ছবি দিন', W * .47 + 2, H * .72 + 2);
+      ctx.fillStyle = '#fff'; ctx.fillText(busy ? 'অপেক্ষা করুন…' : '📷 ছবি দিন', W * .47, H * .72);
+    }
     if (cut) {
       var sc = Number($('v2Scale').value) / 100, dw = W * 0.46 * sc, dh = dw * cut.naturalHeight / cut.naturalWidth;
       var x = W * 0.24 + (W * 0.46 - dw) / 2 + Number($('v2X').value) / 100 * W;
@@ -19,6 +31,12 @@
       // নিচের সবুজ ব্যান্ড ও লোগো ছবির উপরে থাকে — টেমপ্লেটের নিচের অংশ আবার আঁকা
       ctx.drawImage(tpl, 0, H * 0.89, W, H * 0.11, 0, H * 0.89, W, H * 0.11);
     }
+    // কিউআর: স্ক্যান করলে সরাসরি এই কার্ড বানানোর পেজে আসবে
+    if (qr) {
+      ctx.fillStyle = '#fff'; ctx.fillRect(20, 930, 92, 92); ctx.drawImage(qr, 23, 933, 86, 86);
+      ctx.font = '700 17px ' + S; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+      ctx.fillText('স্ক্যান করে', 120, 962); ctx.fillText('আপনিও বানান', 120, 986);
+    }
   }
   $('v2Scale').addEventListener('input', function () { $('v2ScaleVal').textContent = this.value + '%'; draw(); });
   ['v2X', 'v2Y'].forEach(function (id) { $(id).addEventListener('input', draw); });
@@ -26,16 +44,28 @@
   $('v2Photo').addEventListener('change', function () {
     var f = this.files && this.files[0]; if (!f || busy) return;
     if (!/^image\//.test(f.type)) { status('error', 'দয়া করে ছবির ফাইল দিন।'); return; }
-    busy = true; $('v2Png').disabled = $('v2Share').disabled = true;
+    busy = true; draw(); $('v2Png').disabled = $('v2Share').disabled = true;
     status('', 'ছবির ব্যাকগ্রাউন্ড মুছছি… ধীর নেটওয়ার্কে একটু সময় লাগবে, অপেক্ষা করুন।');
     import(LIB).then(function (m) { return m.removeBackground(f); }).then(function (blob) {
       var im = new Image(), u = URL.createObjectURL(blob);
       im.onload = function () { cut = im; busy = false; draw(); $('v2Png').disabled = $('v2Share').disabled = false; status('success', 'ছবি যুক্ত হয়েছে! আকার ও অবস্থান ঠিক করে ডাউনলোড করুন।'); };
       im.src = u;
     }).catch(function (e) {
-      console.error(e); busy = false;
+      console.error(e); busy = false; draw();
       status('error', 'ব্যাকগ্রাউন্ড মুছতে সমস্যা হয়েছে (ইন্টারনেট সংযোগ বা ছবি দেখুন)। পরিষ্কার আলোয় তোলা অন্য ছবি দিয়ে আবার চেষ্টা করুন।');
     });
+  });
+  // "ছবি দিন" লেখায় ট্যাপ/ক্লিক করলে ছবি বাছাই
+  cv.style.cursor = 'pointer';
+  cv.addEventListener('click', function (e) {
+    if (cut || busy) return;
+    var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    if (x > .2 && x < .74 && y > .35 && y < .89) $('v2Photo').click();
+  });
+  $('v2Copy').addEventListener('click', function () {
+    function ok() { status('success', 'ক্যাপশন কপি হয়েছে। ফেসবুক পোস্টে পেস্ট করুন — লিংকে ট্যাপ করলেই সবাই সরাসরি কার্ড বানানোর পেজে আসবে।'); }
+    function bad() { status('error', 'কপি করা যায়নি। এই লেখাটি নিজে কপি করুন: ' + CAP); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(CAP).then(ok, bad); else bad();
   });
   function toBlob(cb) { draw(); cv.toBlob(cb, 'image/png'); }
   $('v2Png').addEventListener('click', function () {
@@ -44,9 +74,10 @@
   $('v2Share').addEventListener('click', function () {
     toBlob(function (b) {
       var file = new File([b], 'Victory-Day-Photocard-2.png', { type: 'image/png' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: 'মহান বিজয় দিবসের শুভেচ্ছা' }).catch(function () {});
-      else status('error', 'এই ব্রাউজারে সরাসরি শেয়ার সম্ভব নয়; কার্ড ডাউনলোড করে শেয়ার করুন।');
+      if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: 'মহান বিজয় দিবসের শুভেচ্ছা', text: CAP }).catch(function () {});
+      else status('error', 'এই ব্রাউজারে সরাসরি শেয়ার সম্ভব নয়; কার্ড ডাউনলোড করে "ক্যাপশন কপি" চেপে পোস্টে পেস্ট করুন।');
     });
   });
+  var q = new Image(); q.onload = function () { qr = q; draw(); }; q.src = '../assets/img/victory2-qr.png';
   var t = new Image(); t.onload = function () { tpl = t; draw(); }; t.src = '../assets/img/victory2-template.jpg'; draw();
 })();

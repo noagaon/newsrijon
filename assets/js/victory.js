@@ -55,6 +55,13 @@
     }
     text('সৃজনশীল তরুণ সংঘ', NX, OY, 700, 54, '#111', F, 'center', 505);
   }
+  // ছবি না থাকলে ফ্রেমে (বিশেষত "ছবি দিন" লেখায়) ট্যাপ করলেই ছবি বাছাই খুলবে
+  cv.style.cursor = 'pointer';
+  cv.addEventListener('click', function (e) {
+    if (photo) return;
+    var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * TW, y = (e.clientY - r.top) / r.height * TH;
+    if (Math.abs(x - CX) < 125 && Math.abs(y - CY) < 165) $('vPhoto').click();
+  });
   function schedule() { clearTimeout(timer); timer = setTimeout(draw, 80); }
 
   ['vName', 'vZoom', 'vPx', 'vPy'].forEach(function (id) { $(id).addEventListener('input', schedule); });
