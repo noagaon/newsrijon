@@ -261,7 +261,6 @@ function login_(r) {
   var lk = 'lk_' + hmac_(user), fails = Number(c.get(lk) || 0);
   if (fails >= CONFIG.LOGIN_MAX_FAILS) return { ok: false, error: 'locked', minutes: CONFIG.LOCK_MINUTES };
   var acc = findByUser_(user);
-  if (!acc && /^\d{10,17}$/.test(user)) { try { syncMembers_(user); } catch (e) { console.error(e && e.message); } acc = findByUser_(user); }      // সদস্য নম্বর বসেছে কিন্তু অ্যাকাউন্ট এখনো খোলেনি: এখনই খোলে
   if (!acc || acc.v[C.PW] !== pwHash_(pw, String(acc.v[C.SALT]))) {
     c.put(lk, String(fails + 1), CONFIG.LOCK_MINUTES * 60);
     return { ok: false, error: 'badlogin' };
@@ -383,7 +382,7 @@ function applicationRow_(no) {
   return null;
 }
 // ---------------------------------------------------------------- সদস্য তালিকা এখন শিট থেকে
-// "সদস্য আবেদন" ট্যাবে "সদস্য নম্বর" কলামে নম্বর বসালেই সেই আবেদনকারী সদস্য: তালিকায় যুক্ত হন, তারিখ বসে, অ্যাকাউন্ট খোলে।
+// "সদস্য আবেদন" ট্যাবে "সদস্য নম্বর" কলামে নম্বর বসালেই সেই আবেদনকারী সদস্য: তালিকায় যুক্ত হন, তারিখ বসে।
 function typeLabel_(s) { s = String(s || ''); return /সাধারণ/.test(s) ? 'সাধারণ সদস্য' : /প্রবাসী/.test(s) ? 'প্রবাসী সদস্য' : /জুনিয়র/.test(s) ? 'জুনিয়র সদস্য' : ''; }
 var _roster = null;
 function roster_() {      // [নাম, নম্বর, তারিখ, ধরণ(লেবেল), সারি-ক্রম, অবস্থা]
@@ -400,29 +399,8 @@ function roster_() {      // [নাম, নম্বর, তারিখ, ধ�
 }
 function rosterOf_(no) { var R = roster_(); for (var j = 0; j < R.length; j++) if (noEq_(R[j][1], no)) return R[j]; return null; }
 
-// সদস্য নম্বর বসানো সারিগুলোর জন্য: অ্যাকাউন্ট খোলে (ইউজারনেম = এনআইডি/জন্মনিবন্ধন নম্বর, পাসওয়ার্ড = DEFAULT_PW)।
-// onlyUser দিলে শুধু ওই ইউজারনেমের জন্য (লগইনের সময়); না দিলে সবার জন্য (প্রতি ৫ মিনিটের ট্রিগার)।
-function syncMembers_(onlyUser) {
-  var lock = LockService.getScriptLock(); if (!lock.tryLock(onlyUser ? 15000 : 5000)) return 0;
-  try {
-    var t = readSheet_(CONFIG.MAIN_SHEET_ID, CONFIG.APPLY_TAB); if (!t.sh || !t.rows.length) return 0;
-    var acc = accSheet_(), have = {}, users = {}, made = 0;
-    if (acc.getLastRow() > 1) acc.getRange(2, 1, acc.getLastRow() - 1, ACC_HEADERS.length).getValues().forEach(function (v) { have[normNo_(v[C.NO])] = 1; users[normUser_(v[C.USER])] = 1; });
-    t.rows.forEach(function (row, i) {
-      var no = cell_(t, row, 'সদস্য নম্বর').trim();
-      if (!no || !cell_(t, row, 'সদস্যপদ লাভের তারিখ').trim() || /বাতিল/.test(cell_(t, row, 'অবস্থা')) || !typeLabel_(cell_(t, row, 'সদস্য ধরণ'))) return;
-      if (have[normNo_(no)]) return;
-      var user = normNid_(cell_(t, row, 'এনআইডি')) || normNid_(cell_(t, row, 'জন্মনিবন্ধন সনদ নম্বর'));
-      if (onlyUser && user !== onlyUser) return;
-      if (!validUser_(user) || users[user]) return;
-      var salt = Utilities.getUuid(), email = cell_(t, row, 'ইমেইল').trim().toLowerCase(); if (!validEmail_(email)) email = '';
-      acc.appendRow([no, normName_(cell_(t, row, 'নাম (বাংলা)')), user, pwHash_(DEFAULT_PW, salt), salt, email, cell_(t, row, 'ফরম নম্বর'), now_(), '', 0, '', '', '', '', '', '']);
-      have[normNo_(no)] = 1; users[user] = 1; made++;
-    });
-    return made;
-  } finally { lock.releaseLock(); }
-}
-function syncMembersTrigger_() { try { CacheService.getScriptCache().remove('members_list'); syncMembers_(); } catch (e) { console.error(e && e.message); } }
+// অ্যাকাউন্ট আর নিজে থেকে খোলা হয় না — সদস্য নিজে "অ্যাকাউন্ট খুলুন" পেজে সদস্য নম্বর ও নাম দিয়ে খোলেন (signupCheck_/signupCreate_)।
+function syncMembersTrigger_() { try { CacheService.getScriptCache().remove('members_list'); } catch (e) { console.error(e && e.message); } }      // শুধু ওয়েবসাইটের সদস্য তালিকা হালনাগাদ
 
 // ওয়েবসাইটের সদস্য তালিকা (শুধু নাম, নম্বর, তারিখ, অবস্থা — ফোন/ঠিকানা/এনআইডি যায় না)
 function membersList_() {
@@ -772,6 +750,6 @@ function setup() {
   DriveApp.getRootFolder(); secret_();
   MailApp.getRemainingDailyQuota();
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'syncMembersTrigger_') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('syncMembersTrigger_').timeBased().everyMinutes(5).create();      // সদস্য নম্বর বসলে তারিখ বসানো ও অ্যাকাউন্ট খোলা
+  ScriptApp.newTrigger('syncMembersTrigger_').timeBased().everyMinutes(5).create();      // সদস্য নম্বর বসলে ওয়েবসাইটের তালিকা হালনাগাদ (অ্যাকাউন্ট খোলা হয় না)
   Logger.log('অনুমতি ঠিক আছে। আজকের বাকি ইমেইল কোটা: ' + MailApp.getRemainingDailyQuota());
 }
