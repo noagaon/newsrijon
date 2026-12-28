@@ -132,11 +132,12 @@
   // ---------- ইন্টারঅ্যাকশন ----------
   function syncNidRules() {
     var t = val('memberType');
-    if ($('nidReq')) $('nidReq').hidden = t !== 'general';
+    var formerGen = t === 'general' && val('reference') === 'former';      // পূর্বের সদস্য হলে এনআইডি বাধ্যতামূলক নয়
+    if ($('nidReq')) $('nidReq').hidden = t !== 'general' || formerGen;
     $('birthRegWrap').hidden = t !== 'junior';
     if (t !== 'junior') $('birthReg').value = '';
     $('nidHelp').textContent = t === 'junior' ? 'এনআইডি অথবা জন্মনিবন্ধন সনদ নম্বর — যেকোনো একটি বাধ্যতামূলক'
-      : t === 'general' ? 'সাধারণ সদস্যের জন্য বাধ্যতামূলক' : 'ঐচ্ছিক';
+      : t === 'general' ? (formerGen ? 'পূর্বের সদস্যের জন্য ঐচ্ছিক' : 'সাধারণ সদস্যের জন্য বাধ্যতামূলক') : 'ঐচ্ছিক';
   }
   // রেফারেন্স: নিজের সদস্য ধরণের রেফারেন্স বাছাই করা যাবে না
   function syncReference() {
@@ -226,7 +227,7 @@
   function foreignText(a) {
     return [a.line, a.v3 && a.l3 + ': ' + a.v3, a.v2 && a.l2 + ': ' + a.v2, a.v1 && a.l1 + ': ' + a.v1, a.post && 'পোস্টকোড: ' + a.post, a.country].filter(Boolean).join(', ');
   }
-  $('reference').addEventListener('change', function () {
+  $('reference').addEventListener('change', function () { syncNidRules();
     syncFee();
     var on = val('reference') !== 'none';
     $('refProofWrap').hidden = !on;
@@ -518,7 +519,6 @@
   var PERMIT_ERR = {
     captcha: 'নিরাপত্তা প্রশ্নের উত্তর ঠিক হয়নি। নতুন প্রশ্নের উত্তর দিন।',
     limit_phone: 'এই ফোন নম্বরে আজ অনেকবার অনুরোধ করা হয়েছে। কিছুক্ষণ পর বা কাল চেষ্টা করুন।',
-    blocked: 'আপনি ঘনঘন পাসওয়ার্ড পরিবর্তন করেছেন যা সন্দেহজনক। সেজন্য আপনাকে ১২ ঘণ্টার জন্য ব্লক করা হয়েছে।',
     limit_day: 'আজকের অনুরোধের সীমা শেষ। কাল চেষ্টা করুন বা সংগঠনের সাথে যোগাযোগ করুন।'
   };
   $('capRefresh').addEventListener('click', loadCaptcha);
@@ -607,7 +607,7 @@
     var reg = en(val('birthReg')).replace(/[\s-]/g, '');
     if (nid && !/^(\d{10}|\d{13}|\d{17})$/.test(nid)) return fail('nid', 'এনআইডি নম্বর সঠিক নয় (১০, ১৩ বা ১৭ অঙ্ক)।');
     if (reg && !/^\d{10,20}$/.test(reg)) return fail('birthReg', 'জন্মনিবন্ধন সনদ নম্বর সঠিক নয় (শুধু অঙ্ক)।');
-    if (type === 'general' && !nid) return fail('nid', 'সাধারণ সদস্যের জন্য এনআইডি নম্বর দেওয়া বাধ্যতামূলক।');
+    if (type === 'general' && val('reference') !== 'former' && !nid) return fail('nid', 'সাধারণ সদস্যের জন্য এনআইডি নম্বর দেওয়া বাধ্যতামূলক।');
     if (type === 'junior' && !nid && !reg) return fail('nid', 'জুনিয়র সদস্যের জন্য এনআইডি অথবা জন্মনিবন্ধন সনদ নম্বর — যেকোনো একটি দিন।');
     var phone = en(val('phone')).replace(/[\s-]/g, '');
     if (phone && !/^\+?\d{7,16}$/.test(phone)) return fail('phone', 'ফোন নম্বর সঠিক নয়।');
@@ -834,8 +834,6 @@
           pStatus('error', 'অনুমতির মেয়াদ শেষ বা ব্যবহৃত। নতুন করে অনুমতির জন্য পাঠান।');
         } else if (err && err.code === 'limit') {
           setStatus('error', 'এই ফোন নম্বর বা আজকের জন্য জমার সীমা শেষ। কিছুক্ষণ পর আবার চেষ্টা করুন বা সংগঠনের সাথে যোগাযোগ করুন।');
-        } else if (err && err.code === 'blocked') {
-          setStatus('error', 'আপনি ঘনঘন পাসওয়ার্ড পরিবর্তন করেছেন যা সন্দেহজনক। সেজন্য আপনাকে ১২ ঘণ্টার জন্য ব্লক করা হয়েছে।');
         } else if (err && err.code === 'duplicate') {
           setStatus('error', 'এই সদস্য ধরণে একই এনআইডি/জন্মনিবন্ধন নম্বর দিয়ে ইতোমধ্যে আবেদন করা হয়েছে। অন্য সদস্য ধরণে আবেদন করা যাবে। প্রয়োজনে সংগঠনের সাথে যোগাযোগ করুন।');
         } else setStatus('error', 'দুঃখিত, আবেদন জমা হয়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।' + (err && err.message && /[a-z]/i.test(err.message) ? '' : ' ' + (err.message || '')));

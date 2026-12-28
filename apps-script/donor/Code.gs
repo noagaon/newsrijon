@@ -193,20 +193,8 @@ function sign_(rid, verdict, idx) {
 var HONOR_RE = /^(মোঃ|মো\.|মোহাম্মদ|মুহাম্মদ|মোহাঃ|মোছাঃ|মোছাম্মৎ|মোসাঃ|মোসাম্মৎ)\s+/;
 var BN_NAME_RE = /^[\u0980-\u09FF\u200c\u200d\s.\-]+$/;
 var EN_NAME_RE = /^[A-Za-z\s.\-']+$/;
-// ব্লক করা নাম: এই নামে আবেদন/অনুমতি চলবে না (ফাঁকা/বিশেষ অক্ষর বাদ দিয়ে মেলানো হয়)
-var BLOCKED_NAMES = ['মোজাহিদ আহমদ', 'মোজাহিদ আহমেদ', 'মুজাহিদ আহমদ', 'মুজাহিদ আহমেদ', 'মোজাহেদ আহমদ', 'মোজাহিদ আহম্মদ', 'মুজাহিদ আহম্মদ'];
 function blockKey_(s) {      // ইউনিকোডের রূপভেদ (ো/য়), ফাঁকা ও অদৃশ্য অক্ষর বাদ দিয়ে তুলনার চাবি
   return String(s || '').normalize('NFC').replace('\u09cb', '\u09c7\u09be').replace('\u09df', '\u09af\u09bc').replace(/[\s\u200b-\u200d\u00a0\u2060\ufeff]+/g, '');
-}
-var BLOCKED_PHONES = ['01753044830'];      // ব্লক করা ফোন নম্বর (+৮৮০ থাকুক বা না থাকুক)
-function isBlockedPhone_(p) {
-  var n = enDigits_(String(p || '')).replace(/\D/g, '').replace(/^8800?/, '0');
-  if (n && n.charAt(0) !== '0') n = '0' + n;
-  return !!n && BLOCKED_PHONES.indexOf(n) >= 0;
-}
-function isBlocked_(name) {
-  var n = blockKey_(name);
-  return BLOCKED_NAMES.some(function (b) { return blockKey_(b) === n; });
 }
 
 function normName_(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
@@ -328,7 +316,6 @@ function submit_(d) {
     if (!String(d[required[i]] || '').trim()) return { ok: false, error: 'missing ' + required[i] };
   }
   if (!BN_NAME_RE.test(String(d.nameBn))) return { ok: false, error: 'nameBn must be bengali' };
-  if (isBlocked_(d.nameBn) || isBlockedPhone_(d.phone) || isBlockedPhone_(d.whatsapp)) return { ok: false, error: 'blocked' };
   if (String(d.nameEn || '').trim() && !EN_NAME_RE.test(String(d.nameEn))) return { ok: false, error: 'nameEn must be english' };
   if (d.email && !/^[\x21-\x7E]+$/.test(String(d.email))) return { ok: false, error: 'email must be english' };
   var cu = d.cur || {};

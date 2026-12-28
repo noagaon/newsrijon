@@ -75,6 +75,8 @@ function doPost(e) {
       case 'acct_sig_upload': return json_(withSession_(r, sigUpload_));
       case 'acct_sig_get': return json_(withSession_(r, sigGet_));
       case 'acct_form_pdf': return json_(withSession_(r, formPdf_));
+      case 'acct_fill': return json_(withSession_(r, fillProfile_));
+      case 'acct_form_data': return json_(withSession_(r, formData_));
       case 'acct_feed_list': return json_(withSession_(r, feedList_));
       case 'acct_feed_post': return json_(withSession_(r, feedPost_));
       case 'acct_feed_react': return json_(withSession_(r, feedReact_));
@@ -423,8 +425,9 @@ function profile_(no) {
     }).filter(function (x) { return x.v !== ''; }) };
   });
   var type = (ro && ro[3]) || cell_(a.t, a.row, 'সদস্য ধরণ');
+  var missing = missingFields_(a);
   var me = findAccount_(no), defPw = !!me && String(me.v[C.PW]) === pwHash_(DEFAULT_PW, String(me.v[C.SALT]));
-  return { ok: true, username: me ? String(me.v[C.USER]) : '', defaultPw: defPw, hasMail: !!(me && String(me.v[C.MAIL])), groups: groups, card: { name: normName_(cell_(a.t, a.row, 'নাম (বাংলা)')), no: (ro && ro[1]) || cell_(a.t, a.row, 'সদস্য নম্বর') || no, type: type, date: (ro && ro[2]) || '', blood: String(cell_(a.t, a.row, 'রক্ত গ্রুপ') || '').slice(0, 10), vcode: vcodeOf_(a), formNo: cell_(a.t, a.row, 'ফরম নম্বর') },
+  return { ok: true, missing: missing, username: me ? String(me.v[C.USER]) : '', defaultPw: defPw, hasMail: !!(me && String(me.v[C.MAIL])), groups: groups, card: { name: normName_(cell_(a.t, a.row, 'নাম (বাংলা)')), no: (ro && ro[1]) || cell_(a.t, a.row, 'সদস্য নম্বর') || no, type: type, date: (ro && ro[2]) || '', blood: String(cell_(a.t, a.row, 'রক্ত গ্রুপ') || '').slice(0, 10), vcode: vcodeOf_(a), formNo: cell_(a.t, a.row, 'ফরম নম্বর') },
     hasSig: !!String(acc0_(no, C.SIG) || ''),
     hasFormPdf: !!driveId_(cell_(a.t, a.row, 'পিডিএফ লিংক')),
     hasRegPdf: !!driveId_(cell_(a.t, a.row, 'নিবন্ধন ফরম লিংক')),
@@ -517,6 +520,106 @@ function formPdf_(no, r) {
   var id = driveId_(cell_(a.t, a.row, col)); if (!id) return { ok: false, error: reg ? 'noreg' : 'nopdf' };
   return { ok: true, name: (reg ? 'Registration-' : 'Application-') + slug_(cell_(a.t, a.row, 'ফরম নম্বর') || no) + '.pdf', data: Utilities.base64Encode(DriveApp.getFileById(id).getBlob().getBytes()) };
 }
+
+// ---------------------------------------------------------------- আবেদনের সময় ফাঁকা রাখা তথ্য পরে যুক্ত করা
+// শুধু ফাঁকা ঘরেই লেখা যায়; আগে থেকে ভরা কোনো তথ্য এখান থেকে বদলানো যায় না।
+var FILL_BLOOD = ['এ পজিটিভ (A+)', 'এ নেগেটিভ (A-)', 'বি পজিটিভ (B+)', 'বি নেগেটিভ (B-)', 'এবি পজিটিভ (AB+)', 'এবি নেগেটিভ (AB-)', 'ও পজিটিভ (O+)', 'ও নেগেটিভ (O-)'];
+var FILL_FIELDS = {      // কলামের নাম: ধরণ (বা বিকল্পের তালিকা)
+  'পিতার নাম': 'bn', 'মাতার নাম': 'bn', 'জন্ম তারিখ': 'date', 'লিঙ্গ': ['পুরুষ', 'মহিলা'], 'রক্ত গ্রুপ': FILL_BLOOD,
+  'ধর্ম': ['ইসলাম', 'হিন্দু', 'বৌদ্ধ', 'খ্রিষ্টান'], 'শিক্ষাগত যোগ্যতা': 'text', 'পেশা': 'text',
+  'এনআইডি': 'nid', 'জন্মনিবন্ধন সনদ নম্বর': 'reg', 'ফোন': 'phone', 'ওয়াটসঅ্যাপ': 'phone', 'ইমেইল': 'email',
+  'নাম (ইংরেজি)': 'en', 'স্থায়ী: পাড়া': 'text', 'বর্তমান: পাড়া': 'text'
+};
+var FILL_NOTE_COL = 'পরে যুক্ত তথ্য';
+function fillApplicable_(h, t, row) {
+  if (h === 'বর্তমান: পাড়া') return cell_(t, row, 'বর্তমান ঠিকানা') === 'বর্তমান ঠিকানা ভিন্ন';
+  if (h === 'জন্মনিবন্ধন সনদ নম্বর') return /জুনিয়র/.test(cell_(t, row, 'সদস্য ধরণ'));
+  return true;
+}
+function missingFields_(a) {
+  var out = [];
+  Object.keys(FILL_FIELDS).forEach(function (h) {
+    if (a.t.head.indexOf(h) < 0 || !fillApplicable_(h, a.t, a.row)) return;
+    if (cell_(a.t, a.row, h).trim() !== '') return;
+    var d = FILL_FIELDS[h];
+    out.push({ k: h, t: Array.isArray(d) ? 'select' : d, o: Array.isArray(d) ? d : undefined });
+  });
+  return out;
+}
+function fillCheck_(h, v) {
+  var d = FILL_FIELDS[h]; v = String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim();
+  if (!v) return '';
+  if (Array.isArray(d)) return d.indexOf(v) >= 0 ? v : null;
+  v = enDigits_(v);
+  switch (d) {
+    case 'bn': v = normName_(v); return v.length >= 2 && v.length <= 100 && /^[\u0980-\u09FF\u200c\u200d\s.\-]+$/.test(v) ? v : null;
+    case 'en': v = v.toUpperCase().replace(/\s+/g, ' '); return v.length >= 2 && v.length <= 100 && /^[A-Z\s.\-']+$/.test(v) ? v : null;
+    case 'date': { if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return null; var y = Number(v.substr(0, 4)); return y >= 1900 && y <= new Date().getFullYear() ? v : null; }
+    case 'text': v = v.replace(/\s+/g, ' '); return v.length >= 1 && v.length <= 80 ? v : null;
+    case 'nid': v = v.replace(/[\s-]/g, ''); return /^(\d{10}|\d{13}|\d{17})$/.test(v) ? v : null;
+    case 'reg': v = v.replace(/[\s-]/g, ''); return /^\d{10,20}$/.test(v) ? v : null;
+    case 'phone': v = v.replace(/[\s-]/g, ''); return /^\+?\d{7,16}$/.test(v) ? v : null;
+    case 'email': v = v.toLowerCase(); return validEmail_(v) && /^[\x21-\x7E]+$/.test(v) ? v : null;
+  }
+  return null;
+}
+function fillProfile_(no, r) {
+  var vals = r && r.values; if (!vals || typeof vals !== 'object') return { ok: false, error: 'invalid' };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var a = applicationRow_(no); if (!a) return { ok: false, error: 'notfound' };
+    var rowNo = a.t.rows.indexOf(a.row) + 2, sh = a.t.sh, done = [], keys = Object.keys(vals).slice(0, 20);
+    for (var i = 0; i < keys.length; i++) {
+      var h = keys[i];
+      if (!FILL_FIELDS.hasOwnProperty(h) || a.t.head.indexOf(h) < 0 || !fillApplicable_(h, a.t, a.row)) return { ok: false, error: 'invalid', field: h };
+      var raw = String(vals[h] == null ? '' : vals[h]).trim(); if (!raw) continue;
+      var col = a.t.head.indexOf(h) + 1;
+      if (String(sh.getRange(rowNo, col).getDisplayValue()).trim() !== '') return { ok: false, error: 'filled', field: h };
+      var v = fillCheck_(h, raw); if (v === null || v === '') return { ok: false, error: 'invalid', field: h };
+      if (FILL_FIELDS[h] === 'nid' || FILL_FIELDS[h] === 'reg') {      // একই ধরণে একই নম্বর দ্বিতীয়বার চলবে না
+        var tc = a.t.head.indexOf('সদস্য ধরণ'), st = a.t.head.indexOf('অবস্থা'), me = a.row[tc];
+        for (var j = 0; j < a.t.rows.length; j++) {
+          var o = a.t.rows[j]; if (o === a.row || String(o[tc]) !== String(me) || /বাতিল/.test(String(o[st]))) continue;
+          if (String(o[col - 1]).replace(/^'/, '').trim() === v) return { ok: false, error: 'duplicate', field: h };
+        }
+      }
+      done.push({ h: h, col: col, v: v });
+    }
+    if (!done.length) return { ok: false, error: 'nothing' };
+    done.forEach(function (x) {
+      var rg = sh.getRange(rowNo, x.col), d = FILL_FIELDS[x.h];
+      if (d === 'nid' || d === 'reg' || d === 'phone') rg.setNumberFormat('@');
+      rg.setValue(x.v);
+      if (x.h === 'ইমেইল') { var ac = findAccount_(no); if (ac && !String(ac.v[C.MAIL] || '')) ac.sh.getRange(ac.row, C.MAIL + 1).setValue(x.v); }
+    });
+    var nc = a.t.head.indexOf(FILL_NOTE_COL) + 1;
+    if (!nc) { nc = sh.getLastColumn() + 1; sh.getRange(1, nc).setValue(FILL_NOTE_COL).setFontWeight('bold'); }
+    var old = String(sh.getRange(rowNo, nc).getDisplayValue() || '').trim();
+    sh.getRange(rowNo, nc).setValue((old ? old + '\n' : '') + now_() + ' — ' + done.map(function (x) { return x.h; }).join(', '));
+    return { ok: true, saved: done.length };
+  } finally { lock.releaseLock(); }
+}
+
+// ---------------------------------------------------------------- হালনাগাদ আবেদন ফরম (পিডিএফ ডাউনলোডের জন্য শিটের বর্তমান তথ্য)
+function formData_(no) {
+  var a = applicationRow_(no); if (!a) return { ok: false, error: 'notfound' };
+  var t = a.t, row = a.row, c = function (h) { return cell_(t, row, h).trim(); }, ro = rosterOf_(no);
+  function branch(p) {
+    var wc = c(p + ': ওয়ার্ড নম্বর (সিটি কর্পোরেশন)'), wu = c(p + ': ওয়ার্ড নম্বর (ইউনিয়ন/পৌরসভা)');
+    return { div: c(p + ': বিভাগ'), dist: c(p + ': জেলা'), upa: c(p + ': উপজেলা/সিটি'), thana: c(p + ': থানা'), union: c(p + ': ইউনিয়ন/পৌরসভা'), ward: wc || wu, po: c(p + ': পোস্ট অফিস'), village: c(p + ': গ্রাম'), para: c(p + ': পাড়া') };
+  }
+  var perm = branch('স্থায়ী'), foreign = c('বর্তমান: বিদেশের ঠিকানা'), diff = c('বর্তমান ঠিকানা') === 'বর্তমান ঠিকানা ভিন্ন', cur, curText;
+  if (foreign) { cur = { foreign: true, line: foreign, post: '', l1: '', v1: '', l2: '', v2: '', l3: '', v3: '', country: c('বর্তমান বসবাসরত দেশের নাম') }; curText = foreign; }
+  else if (diff) { cur = branch('বর্তমান'); curText = ''; }
+  else { cur = perm; curText = 'স্থায়ী ঠিকানার অনুরূপ'; }
+  var refL = c('সূত্র/সুপারিশ'), ref = /কোন সূত্র/.test(refL) || !refL ? 'none' : /পূর্বের/.test(refL) ? 'former' : 'other';
+  return { ok: true, formNo: c('ফরম নম্বর'), timestamp: c('জমার সময়'), vcode: c('যাচাই কোড'), memberNo: (ro && ro[1]) || c('সদস্য নম্বর'),
+    type: c('সদস্য ধরণ'), fee: c('নিবন্ধন ফি (টাকা)'), reference: ref, referenceLabel: refL, referenceProof: c('সূত্র/সুপারিশ প্রমাণক'),
+    nameBn: c('নাম (বাংলা)'), nameEn: c('নাম (ইংরেজি)'), father: c('পিতার নাম'), mother: c('মাতার নাম'), dob: c('জন্ম তারিখ'), gender: c('লিঙ্গ'), blood: c('রক্ত গ্রুপ'),
+    education: c('শিক্ষাগত যোগ্যতা'), profession: c('পেশা'), religion: c('ধর্ম'), nid: c('এনআইডি'), birthReg: c('জন্মনিবন্ধন সনদ নম্বর'),
+    phone: c('ফোন'), whatsapp: c('ওয়াটসঅ্যাপ'), email: c('ইমেইল'), perm: perm, cur: cur, currentText: curText, country: c('বর্তমান বসবাসরত দেশের নাম') };
+}
+
 function addRegColumn_() {   // আবেদন শিটে "নিবন্ধন ফরম লিংক" কলাম না থাকলে শেষে যোগ করে
   var sh = SpreadsheetApp.openById(CONFIG.MAIN_SHEET_ID).getSheetByName(CONFIG.APPLY_TAB); if (!sh) return;
   var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);

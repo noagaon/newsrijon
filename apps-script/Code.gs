@@ -261,29 +261,8 @@ function effectiveStatus_(rec) {
 var HONOR_RE = /^(মোঃ|মো\.|মোহাম্মদ|মুহাম্মদ|মোহাঃ|মোছাঃ|মোছাম্মৎ|মোসাঃ|মোসাম্মৎ)\s+/;
 var BN_NAME_RE = /^[\u0980-\u09FF\u200c\u200d\s.\-]+$/;
 var EN_NAME_RE = /^[A-Za-z\s.\-']+$/;
-// ব্লক করা নাম: এই নামে আবেদন/অনুমতি চলবে না (ফাঁকা/বিশেষ অক্ষর বাদ দিয়ে মেলানো হয়)
-var BLOCKED_NAMES = ['মোজাহিদ আহমদ', 'মোজাহিদ আহমেদ', 'মুজাহিদ আহমদ', 'মুজাহিদ আহমেদ', 'মোজাহেদ আহমদ', 'মোজাহিদ আহম্মদ', 'মুজাহিদ আহম্মদ'];
 function blockKey_(s) {      // ইউনিকোডের রূপভেদ (ো/য়), ফাঁকা ও অদৃশ্য অক্ষর বাদ দিয়ে তুলনার চাবি
   return String(s || '').normalize('NFC').replace('\u09cb', '\u09c7\u09be').replace('\u09df', '\u09af\u09bc').replace(/[\s\u200b-\u200d\u00a0\u2060\ufeff]+/g, '');
-}
-// ব্লক শুধু ততক্ষণ চলে যতক্ষণ না ৩ নম্বর ফরম (STS-…-০০০৩) অন্য কারো আবেদনে তৈরি হয়; তারপর ব্লক নিজে থেকে খুলে যায়
-var BLOCK_UNTIL_FORM = 3;
-function blockActive_() {
-  var props = PropertiesService.getScriptProperties();
-  resetSeqOnce_(props);
-  return Number(props.getProperty('seq_all') || 0) < BLOCK_UNTIL_FORM;
-}
-var BLOCKED_PHONES = ['01753044830'];      // ব্লক করা ফোন নম্বর (+৮৮০ থাকুক বা না থাকুক)
-function isBlockedPhone_(p) {
-  if (!blockActive_()) return false;
-  var n = enDigits_(String(p || '')).replace(/\D/g, '').replace(/^8800?/, '0');
-  if (n && n.charAt(0) !== '0') n = '0' + n;
-  return !!n && BLOCKED_PHONES.indexOf(n) >= 0;
-}
-function isBlocked_(name) {
-  if (!blockActive_()) return false;
-  var n = blockKey_(name);
-  return BLOCKED_NAMES.some(function (b) { return blockKey_(b) === n; });
 }
 
 function normName_(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
@@ -401,7 +380,6 @@ function requestAccess_(r) {
   var phone = enDigits_(String(r.phone || '')).replace(/[\s-]/g, '');
   var fatherIn = normName_(r.father).substring(0, 100);
   if (name.length < 2 || name.length > 100 || !BN_NAME_RE.test(name)) return { ok: false, error: 'invalid name' };
-  if (isBlocked_(name) || isBlockedPhone_(r.phone)) return { ok: false, error: 'blocked' };
   // ডাটাবেইজ থেকে বাছাই করা নাম মিললে সারি মনে রাখা (নাম বদলানো হলে বাদ)
   var dbRow = 0, dbMask = 0, dbRef = Number(r.dbRow) || 0;
   if (dbRef > 0) {
@@ -557,7 +535,6 @@ function submit_(d) {
     if (!String(d[required[i]] || '').trim()) return { ok: false, error: 'missing ' + required[i] };
   }
   if (!BN_NAME_RE.test(String(d.nameBn))) return { ok: false, error: 'nameBn must be bengali' };
-  if (isBlocked_(d.nameBn) || isBlockedPhone_(d.phone) || isBlockedPhone_(d.whatsapp)) return { ok: false, error: 'blocked' };
   if (!EN_NAME_RE.test(String(d.nameEn))) return { ok: false, error: 'nameEn must be english' };
   if (d.email && !/^[\x21-\x7E]+$/.test(String(d.email))) return { ok: false, error: 'email must be english' };
   var p = d.perm || {};
@@ -567,7 +544,7 @@ function submit_(d) {
   var nid = String(d.nid || '').trim(), reg = String(d.birthReg || '').trim();
   if (nid && !/^(\d{10}|\d{13}|\d{17})$/.test(nid)) return { ok: false, error: 'invalid nid' };
   if (reg && !/^\d{10,20}$/.test(reg)) return { ok: false, error: 'invalid birth reg' };
-  if (type === 'general' && !nid) return { ok: false, error: 'nid required' };
+  if (type === 'general' && String(d.reference || '') !== 'former' && !nid) return { ok: false, error: 'nid required' };
   if (type === 'junior' && !nid && !reg) return { ok: false, error: 'nid or birth reg required' };
 
   // রেফারেন্স: নিজের সদস্য ধরণের রেফারেন্স চলবে না

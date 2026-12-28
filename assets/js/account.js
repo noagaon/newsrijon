@@ -14,6 +14,7 @@
   function stored() { try { return localStorage.getItem(TK) || sessionStorage.getItem(TK) || ''; } catch (e) { return ''; } }
 
   var ERR = {
+    filled: 'এই তথ্য আগেই দেওয়া আছে, তাই বদলানো যাবে না।', nothing: 'যোগ করার মতো কিছু লেখা হয়নি।', duplicate: 'এই নম্বর দিয়ে একই ধরণে আরেকটি আবেদন আছে।',
     invalid: 'তথ্য সঠিকভাবে দিন (এনআইডি শুধু সংখ্যা)।',
     nomatch: 'দেওয়া তথ্য আমাদের রেকর্ডের সাথে মেলেনি। সদস্য ধরণ, নম্বর ও এনআইডি ঠিক আছে কি না দেখুন। বারবার ভুল হলে ৩০ মিনিটের জন্য তালা পড়বে।',
     ticket_expired: 'যাচাইয়ের মেয়াদ (১৫ মিনিট) শেষ। আবার তথ্য যাচাই করুন।',
@@ -163,13 +164,66 @@
     }).catch(function () { btn.disabled = false; msg.textContent = 'সংযোগে সমস্যা। আবার চেষ্টা করুন।'; });
   });
 
+
+  /* ---------- আবেদনের সময় ফাঁকা রাখা তথ্য পরে যোগ করা ---------- */
+  function fillBox(list) {
+    if (!list || !list.length) return '';
+    var rows = list.map(function (m, i) {
+      var id = 'fl' + i, inp;
+      if (m.t === 'select') inp = '<select id="' + id + '" data-fk="' + esc(m.k) + '"><option value="">— বাছাই করুন —</option>' + m.o.map(function (o) { return '<option>' + esc(o) + '</option>'; }).join('') + '</select>';
+      else inp = '<input id="' + id + '" data-fk="' + esc(m.k) + '" type="' + (m.t === 'date' ? 'date' : m.t === 'email' ? 'email' : 'text') + '"' + (m.t === 'nid' || m.t === 'reg' || m.t === 'phone' ? ' inputmode="numeric"' : '') + ' maxlength="100">';
+      return '<div class="field"><label for="' + id + '">' + esc(m.k) + '</label>' + inp + '</div>';
+    }).join('');
+    return '<div class="form-card" id="fillBox"><h3>ফাঁকা তথ্য যোগ করুন</h3><p class="muted">আবেদনের সময় যে তথ্য দেওয়া হয়নি তা এখানে যোগ করা যাবে। যোগ করার পর আর বদলানো যাবে না। যে ঘরগুলো দিতে চান শুধু সেগুলো পূরণ করুন।</p><div class="grid-form">' + rows +
+      '</div><div id="fillMsg" class="status" role="status"></div><button class="btn btn-primary" type="button" id="fillGo">সংরক্ষণ করুন</button></div>';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('#fillGo'); if (!b) return;
+    var vals = {}, n = 0, msg = $('fillMsg');
+    document.querySelectorAll('#fillBox [data-fk]').forEach(function (el) { if (el.value.trim()) { vals[el.dataset.fk] = el.value.trim(); n++; } });
+    if (!n) { msg.className = 'status error'; msg.textContent = errMsg({ error: 'nothing' }); return; }
+    b.disabled = true; msg.className = 'status'; msg.textContent = 'সংরক্ষণ হচ্ছে…';
+    api('acct_fill', { values: vals }).then(function (r) {
+      b.disabled = false;
+      if (!r.ok) { msg.className = 'status error'; msg.textContent = (r.field ? '"' + r.field + '": ' : '') + (r.error === 'invalid' ? 'তথ্যটি সঠিক নয়, আবার দেখুন।' : errMsg(r)); return; }
+      loaded.profile = 0; loadProfile(); status('info', 'তথ্য যুক্ত হয়েছে।');
+    }).catch(function () { b.disabled = false; msg.className = 'status error'; msg.textContent = 'সংযোগে সমস্যা। আবার চেষ্টা করুন।'; });
+  });
+  /* ---------- হালনাগাদ আবেদন ফরম (পিডিএফ) তৈরি ---------- */
+  function enStamp(ts) {      // "2026-10-16 22:14:58" → "16/10/2026, 10:14:58 pm" (প্রথম জমার সময়ই থাকে)
+    var m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(ts || ''); if (!m) return ts || '';
+    var h = +m[4], ap = h >= 12 ? 'pm' : 'am', h12 = h % 12 || 12;
+    return m[3] + '/' + m[2] + '/' + m[1] + ', ' + ('0' + h12).slice(-2) + ':' + m[5] + ':' + m[6] + ' ' + ap;
+  }
+  function buildUpdatedForm() {
+    return api('acct_form_data').then(function (d) {
+      if (!d.ok) throw new Error('data');
+      return api('acct_photo').catch(function () { return {}; }).then(function (ph) {
+        var key = /প্রবাসী/.test(d.type) ? 'expat' : /জুনিয়র/.test(d.type) ? 'junior' : 'general', dob = d.dob.split('-');
+        var pre = { general: 'STS/GM/00', expat: 'STS/OM/00', junior: 'STS/JM/00' }[key];
+        var m = /\(([^)]+)\)/.exec(d.blood || '');
+        var data = {
+          formNo: d.formNo, vcode: d.vcode, memberNo: d.memberNo || pre, memberType: key,
+          feeText: d.fee ? bn(d.fee) + ' টাকা' + (d.reference === 'former' ? ' (পূর্বে পরিশোধিত)' : '') : '', discount: false,
+          reference: d.reference, referenceLabel: d.referenceLabel, referenceProof: d.referenceProof,
+          nameBn: d.nameBn, nameEn: d.nameEn, father: d.father, mother: d.mother,
+          dobText: dob.length === 3 ? bn(dob[2] + '/' + dob[1] + '/' + dob[0]) : '', gender: d.gender, blood: m ? m[1] : d.blood,
+          education: d.education, profession: d.profession, religion: d.religion, nid: d.nid, birthReg: d.birthReg,
+          phone: d.phone, whatsapp: d.whatsapp, email: d.email, perm: d.perm, cur: d.cur, currentText: d.currentText,
+          country: d.country && d.country !== 'বাংলাদেশ' ? d.country : (d.country || ''), countryType: d.country && d.country !== 'বাংলাদেশ' ? 'প্রবাসী' : 'বাংলাদেশ',
+          photoDataUrl: ph && ph.ok ? 'data:' + ph.mime + ';base64,' + ph.data : '', timestampEn: enStamp(d.timestamp)
+        };
+        return window.SrijonPDF.build(data).then(function (pdf) { return { pdf: pdf, name: 'Application-' + String(d.formNo || 'form').replace(/[^A-Za-z0-9]+/g, '-') + '.pdf' }; });
+      });
+    });
+  }
   function loadProfile() {
     if (loaded.profile) return; loaded.profile = 1;
     api('acct_profile').then(function (r) {
       if (!r.ok) { $('pBody').innerHTML = '<p class="status error">আবেদনের তথ্য পাওয়া যায়নি।</p>'; return; }
-      var pdfBox = '<div class="form-pdfs"><div class="form-pdf"><h3>আবেদন ফরম</h3><p>সর্বপ্রথম জমা দেওয়া পূরণকৃত ফরম।</p>' + (r.hasFormPdf ? '<button class="btn btn-primary" type="button" data-fview="apply">আবেদন ফরম দেখুন</button> <button class="btn btn-outline" type="button" data-fdl="apply">⬇️ আবেদন ফরম (PDF) ডাউনলোড</button>' : '<span class="muted">ফরমের কপি পাওয়া যায়নি।</span>') + '</div>' +
+      var pdfBox = '<div class="form-pdfs"><div class="form-pdf"><h3>আবেদন ফরম</h3><p>"দেখুন"-এ জমা দেওয়ার সময়ের মূল ফরম দেখা যাবে। "ডাউনলোড"-এ পরে যুক্ত করা তথ্যসহ হালনাগাদ ফরম নামবে (জমার সময় আগের মতোই থাকবে)।</p>' + (r.hasFormPdf ? '<button class="btn btn-primary" type="button" data-fview="apply">আবেদন ফরম দেখুন</button> ' : '') + '<button class="btn btn-outline" type="button" data-fdl="apply">⬇️ আবেদন ফরম (PDF) ডাউনলোড</button>' + '</div>' +
         '<div class="form-pdf"><h3>নিবন্ধন ফরম</h3><p>কর্তৃপক্ষের স্বাক্ষরসহ চূড়ান্ত ফরম।</p>' + (r.hasRegPdf ? '<button class="btn btn-primary" type="button" data-fview="reg">নিবন্ধন ফরম দেখুন</button> <button class="btn btn-outline" type="button" data-fdl="reg">⬇️ ডাউনলোড</button>' : '<span class="muted">কর্তৃপক্ষ এখনো আপলোড করেনি।</span>') + '</div></div>';
-      $('pBody').innerHTML = pdfBox + r.groups.map(function (g) {
+      $('pBody').innerHTML = pdfBox + fillBox(r.missing) + r.groups.map(function (g) {
         if (!g.items.length) return '';
         return '<h3>' + esc(g.title) + '</h3><div class="table-wrap"><table><tbody>' + g.items.map(function (i) { return '<tr><th scope="row">' + esc(i.k) + '</th><td>' + esc(i.v) + '</td></tr>'; }).join('') + '</tbody></table></div>';
       }).join('') + '<p class="muted">এনআইডি/জন্মনিবন্ধন নম্বরের শেষ ৪ সংখ্যা ছাড়া বাকি অংশ নিরাপত্তার জন্য ঢেকে দেখানো হয়। তথ্যে ভুল থাকলে কর্তৃপক্ষকে জানান।</p>';
@@ -196,7 +250,19 @@
   function b64OfBytes(bytes) { var s = '', ch = 0x8000; for (var i = 0; i < bytes.length; i += ch) s += String.fromCharCode.apply(null, bytes.subarray(i, i + ch)); return btoa(s); }
   document.addEventListener('click', function (e) {
     var f = e.target.closest('[data-fview],[data-fdl]'); if (!f) return;
-    var kind = f.dataset.fview || f.dataset.fdl, view = !!f.dataset.fview, w = view ? window.open('', '_blank') : null; f.disabled = true;
+    var kind = f.dataset.fview || f.dataset.fdl, view = !!f.dataset.fview, w = view ? window.open('', '_blank') : null;
+    if (!view && kind === 'apply' && window.SrijonPDF) {      // ডাউনলোড = শিটের বর্তমান তথ্যে হালনাগাদ ফরম; ব্যর্থ হলে মূল কপি
+      f.disabled = true; var old = f.textContent; f.textContent = 'ফরম তৈরি হচ্ছে…';
+      buildUpdatedForm().then(function (x) {
+        var a = document.createElement('a'), u = URL.createObjectURL(x.pdf.blob); a.href = u; a.download = x.name; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); URL.revokeObjectURL(u); }, 4000);
+        f.disabled = false; f.textContent = old;
+      }).catch(function () {
+        f.textContent = old;
+        api('acct_form_pdf', { kind: kind }).then(function (r) { f.disabled = false; if (r.ok) saveDownload(r.data, r.name); else status('error', errMsg(r)); }).catch(function () { f.disabled = false; });
+      });
+      return;
+    }
+    f.disabled = true;
     api('acct_form_pdf', { kind: kind }).then(function (r) {
       f.disabled = false; if (!r.ok) { if (w) w.close(); status('error', errMsg(r)); return; }
       if (view) { var bin = atob(r.data), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); var u = URL.createObjectURL(new Blob([a], { type: 'application/pdf' })); if (w) w.location = u; else saveDownload(r.data, r.name); }
