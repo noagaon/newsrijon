@@ -686,7 +686,8 @@ function auth_(req) {
 }
 
 function safeName_(nameEn) {
-  return String(nameEn || 'APPLICANT').replace(/[^A-Za-z0-9 ]/g, '').trim().replace(/\s+/g, '_').substring(0, 40) || 'APPLICANT';
+  var n = String(nameEn || '').replace(/[^A-Za-z0-9 ]/g, '').trim().replace(/\s+/g, '_').substring(0, 40);
+  return n ? '_' + n : '';      // ইংরেজি নাম না থাকলে শুধু ফরম নম্বরই ফাইলের নাম
 }
 
 function setStatus_(sh, row, text) {
@@ -706,7 +707,7 @@ function savePdf_(req) {
   var sh = sheet_(CONFIG.APPLY_TAB, APPLY_HEADERS);
   try {
     var file = DriveApp.getFolderById(CONFIG.FOLDERS[a.type])
-      .createFile(Utilities.newBlob(bytes, 'application/pdf', req.formNo + '_' + safeName_(req.nameEn) + '.pdf'));
+      .createFile(Utilities.newBlob(bytes, 'application/pdf', req.formNo + safeName_(req.nameEn) + '.pdf'));
     sh.getRange(a.row, colOf_(sh, 'পিডিএফ লিংক')).setValue(file.getUrl());
     setStatus_(sh, a.row, 'জমা সম্পন্ন');
     cache.put('pdf_' + req.formNo, '1', 6 * 60 * 60);
@@ -731,7 +732,7 @@ function savePhoto_(req) {
   var sh = sheet_(CONFIG.APPLY_TAB, APPLY_HEADERS);
   try {
     var file = DriveApp.getFolderById(CONFIG.FOLDERS[a.type])
-      .createFile(Utilities.newBlob(bytes, 'image/jpeg', req.formNo + '_' + safeName_(req.nameEn) + '.jpg'));
+      .createFile(Utilities.newBlob(bytes, 'image/jpeg', req.formNo + safeName_(req.nameEn) + '.jpg'));
     sh.getRange(a.row, colOf_(sh, 'ছবির লিংক')).setValue(file.getUrl());
 
     // শিটের ঘরে ছোট ছবি (ডেটা-ইউআরআই, তাই ছবি পাবলিক করতে হয় না)
