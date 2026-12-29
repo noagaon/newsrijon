@@ -150,8 +150,8 @@ def membership_body(donor=False):
   </div>
   <div class="row-2">
     <div class="field"><label for="blood">১০। রক্ত গ্রুপ</label><select id="blood" name="blood">%(blood)s</select></div>
-    <div class="field"><label for="education">১১। শিক্ষাগত যোগ্যতা (সর্বশেষ পাশকৃত শ্রেণি) <span class="req">*</span></label>
-      <select id="education" name="education" required>%(edu)s<option value="__other">অন্য</option></select>
+    <div class="field"><label for="education">১১। শিক্ষাগত যোগ্যতা (সর্বশেষ পাশকৃত শ্রেণি)</label>
+      <select id="education" name="education">%(edu)s<option value="__other">অন্য</option></select>
       <input id="educationOther" name="educationOther" type="text" maxlength="80" placeholder="অন্য হলে এখানে লিখুন" hidden></div>
   </div>
   <div class="row-2">

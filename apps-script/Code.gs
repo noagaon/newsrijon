@@ -530,7 +530,7 @@ function submit_(d) {
   var type = String(d.memberType || '');
   if (!CONFIG.FOLDERS[type]) return { ok: false, error: 'invalid member type' };      // দাতা সদস্য এখানে নয় — আলাদা স্ক্রিপ্টে (apps-script/donor)
 
-  var required = ['nameBn', 'education', 'profession', 'country'];
+  var required = ['nameBn', 'profession', 'country'];
   for (var i = 0; i < required.length; i++) {
     if (!String(d[required[i]] || '').trim()) return { ok: false, error: 'missing ' + required[i] };
   }

@@ -594,7 +594,6 @@
     if (!isSrv('dob') && !val('dob')) return fail('dob', 'জন্ম তারিখ নির্বাচন করুন।');
     if (val('dob') && new Date(val('dob')) > new Date()) return fail('dob', 'জন্ম তারিখ ভবিষ্যতের হতে পারে না।');
     if (!isSrv('gender') && !val('gender')) return fail('gender', 'লিঙ্গ নির্বাচন করুন।');
-    if (!val('education')) return fail('education', 'শিক্ষাগত যোগ্যতা নির্বাচন করুন।');
     if (val('education') === '__other' && !val('educationOther')) return fail('educationOther', 'শিক্ষাগত যোগ্যতা লিখুন।');
     if (!val('profession')) return fail('profession', 'পেশা নির্বাচন করুন।');
     if (val('profession') === '__other' && !val('professionOther')) return fail('professionOther', 'পেশা লিখুন।');
