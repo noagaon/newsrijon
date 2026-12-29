@@ -587,9 +587,8 @@
     if (DONOR) return validateDonor();
     if (!val('memberType')) return fail('memberType', 'সদস্য ধরণ নির্বাচন করুন।');
     if (!val('nameBn')) return fail('nameBn', 'নাম (বাংলায়) লিখুন।');
-    if (!val('nameEn')) return fail('nameEn', 'নাম (ইংরেজিতে) লিখুন।');
     if (!/^[\u0980-\u09FF\u200c\u200d\s.\-]+$/.test(val('nameBn'))) return fail('nameBn', 'নাম (বাংলায়) শুধু বাংলা অক্ষরে লিখুন।');
-    if (!/^[A-Za-z\s.\-']+$/.test(val('nameEn'))) return fail('nameEn', 'নাম (ইংরেজিতে) শুধু ইংরেজি অক্ষরে লিখুন।');
+    if (val('nameEn') && !/^[A-Za-z\s.\-']+$/.test(val('nameEn'))) return fail('nameEn', 'নাম (ইংরেজিতে) শুধু ইংরেজি অক্ষরে লিখুন।');
     if (!isSrv('father') && !val('father')) return fail('father', 'পিতার নাম লিখুন।');
     if (!isSrv('mother') && !val('mother')) return fail('mother', 'মাতার নাম লিখুন।');
     if (!isSrv('dob') && !val('dob')) return fail('dob', 'জন্ম তারিখ নির্বাচন করুন।');
