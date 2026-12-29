@@ -84,7 +84,7 @@ def membership_body(donor=False):
   <div class="field sug-wrap"><label for="permitName">১। নাম (বাংলায়) এনআইডি অনুযায়ী: <span class="req">*</span> <small class="inl">(নাম বাংলা ভাষা ব্যতীত অন্য কোন ভাষা ব্যবহার করা যাবে না)</small></label><input id="permitName" type="text" maxlength="100" autocomplete="off" lang="bn"><div class="sug" id="permitSug" role="listbox" hidden></div><small class="hint-warn" id="permitNameHint" hidden>বাংলায় লিখুন</small></div>
   <div class="row-2">
     <div class="field"><label for="permitFather">২। পিতার নাম: <span class="req">*</span></label><input id="permitFather" type="text" maxlength="100" autocomplete="off" lang="bn"><small class="hint-warn" id="permitFatherHint" hidden>বাংলায় লিখুন</small></div>
-    <div class="field"><label for="permitPhone">৩। ফোন নম্বর: <span class="req">*</span></label><input id="permitPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel"><small>বাংলা বা ইংরেজি, যেকোনো ভাষায় লিখতে পারবেন</small></div>
+    <div class="field"><label for="permitPhone">৩। ফোন নম্বর:</label><input id="permitPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel"><small>বাংলা বা ইংরেজি, যেকোনো ভাষায় লিখতে পারবেন</small></div>
   </div>
   <div class="field"><label for="permitType">৪। সদস্য ধরণ: <span class="req">*</span></label>
     <select id="permitType">@@PERMIT_OPTS@@</select>

@@ -528,7 +528,7 @@
     var pfather = val('permitFather'), ptype = val('permitType');
     if (name.length < 2) { pStatus('error', 'আপনার নাম লিখুন।'); $('permitName').focus(); return; }
     if (pfather.length < 2) { pStatus('error', 'পিতার নাম লিখুন।'); $('permitFather').focus(); return; }
-    if (!/^\+?\d{7,16}$/.test(phone)) { pStatus('error', 'ফোন নম্বর সঠিক নয়।'); $('permitPhone').focus(); return; }
+    if (phone && !/^\+?\d{7,16}$/.test(phone)) { pStatus('error', 'ফোন নম্বর সঠিক নয়।'); $('permitPhone').focus(); return; }
     if (!ptype) { pStatus('error', 'সদস্য ধরণ নির্বাচন করুন।'); $('permitType').focus(); return; }
     if (!capId || !val('capAns')) { pStatus('error', 'নিরাপত্তা প্রশ্নের উত্তর দিন।'); $('capAns').focus(); return; }
     var btn = $('permitBtn');

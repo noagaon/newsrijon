@@ -389,7 +389,7 @@ function requestAccess_(r) {
   var fatherUse = fatherIn, dGender = '', dReligion = '';
   if (dbRow) { var drec = dbRecord_(dbRow); if (drec) { if (drec.father) fatherUse = drec.father; dGender = drec.gender; dReligion = drec.religion; } }
   if (fatherUse.length < 2 || !BN_NAME_RE.test(fatherUse)) return { ok: false, error: 'invalid father' };
-  if (!/^\+?\d{7,16}$/.test(phone)) return { ok: false, error: 'invalid phone' };
+  if (phone && !/^\+?\d{7,16}$/.test(phone)) return { ok: false, error: 'invalid phone' };
 
   var rid = Utilities.getUuid().replace(/-/g, '');
   var tsStr = nowInfo_().sheet, prow = 0;
@@ -403,12 +403,12 @@ function requestAccess_(r) {
     for (var i = 1; i < data.length; i++) {
       if (parseTs_(data[i][iT]) < since) continue;
       total++;
-      if (String(data[i][iP]) === phone) samePhone++;
+      if (phone && String(data[i][iP]) === phone) samePhone++;
     }
     if (samePhone >= CONFIG.PERMIT_MAX_PER_PHONE) return { ok: false, error: 'limit_phone' };
     if (total >= CONFIG.PERMIT_MAX_PER_DAY) return { ok: false, error: 'limit_day' };
     prow = appendByHeader_(sh, {
-      'অনুরোধ আইডি': rid, 'অনুরোধের সময়': "'" + tsStr, 'নাম': safe_(name, 100), 'ফোন': "'" + phone,
+      'অনুরোধ আইডি': rid, 'অনুরোধের সময়': "'" + tsStr, 'নাম': safe_(name, 100), 'ফোন': phone ? "'" + phone : '',
       'অবস্থা': ST.PENDING, 'অনুমোদনকারী': '', 'সিদ্ধান্তের সময়': '', 'ফরম নম্বর': '', 'ডাটাবেইজ সারি': dbRow || '', 'পিতার নাম': safe_(fatherUse, 100)
     });
   } finally {
@@ -441,7 +441,7 @@ function mailApprovers_(rid, name, phone, tsStr, father) {
         ' ঘণ্টা বৈধ এবং একটি আবেদনের জন্যই। এই লিংক অন্য কাউকে পাঠাবেন না।</p></div>';
       MailApp.sendEmail({
         to: email,
-        subject: 'অনুমতির অনুরোধ: ' + name + ' (' + phone + ') — ' + tsStr.substring(11, 16) + ' #' + rid.substring(0, 4),
+        subject: 'অনুমতির অনুরোধ: ' + name + (phone ? ' (' + phone + ')' : '') + ' — ' + tsStr.substring(11, 16) + ' #' + rid.substring(0, 4),
         htmlBody: html,
         body: 'অনুমতির অনুরোধ — নাম: ' + name + ', ফোন: ' + phone + '\nঅনুমোদন: ' + ok + '\nবাতিল: ' + no,
         name: 'সৃজনশীল তরুণ সংঘ ওয়েবসাইট'
