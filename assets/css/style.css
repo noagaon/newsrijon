@@ -535,3 +535,4 @@ small.inl{font-weight:400;color:#555}
 .feed-cm .cm p { margin: 3px 0 0; }
 .cm-new { display: flex; gap: 8px; align-items: flex-end; margin-top: 6px; }
 .cm-new textarea { flex: 1; box-sizing: border-box; padding: 8px; border: 1px solid #c9d6cd; border-radius: 10px; font: inherit; resize: vertical; }
+.apply.opt-all .req { display: none; }

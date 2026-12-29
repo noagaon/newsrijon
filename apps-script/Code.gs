@@ -530,22 +530,22 @@ function submit_(d) {
   var type = String(d.memberType || '');
   if (!CONFIG.FOLDERS[type]) return { ok: false, error: 'invalid member type' };      // দাতা সদস্য এখানে নয় — আলাদা স্ক্রিপ্টে (apps-script/donor)
 
+  var anyOk = type === 'general';      // সাধারণ সদস্যের কোনো তথ্য বাধ্যতামূলক নয় (দিলে ফরম্যাট যাচাই হয়)
   var required = ['nameBn', 'profession', 'country'];
-  for (var i = 0; i < required.length; i++) {
+  for (var i = 0; i < required.length && !anyOk; i++) {
     if (!String(d[required[i]] || '').trim()) return { ok: false, error: 'missing ' + required[i] };
   }
-  if (!BN_NAME_RE.test(String(d.nameBn))) return { ok: false, error: 'nameBn must be bengali' };
+  if (String(d.nameBn || '').trim() && !BN_NAME_RE.test(String(d.nameBn))) return { ok: false, error: 'nameBn must be bengali' };
   if (String(d.nameEn || '').trim() && !EN_NAME_RE.test(String(d.nameEn))) return { ok: false, error: 'nameEn must be english' };
   if (d.email && !/^[\x21-\x7E]+$/.test(String(d.email))) return { ok: false, error: 'email must be english' };
   var p = d.perm || {};
-  if (!p.div || !p.dist || !p.upa || !p.thana || !p.po || !p.village) return { ok: false, error: 'missing address' };
+  if (!anyOk && (!p.div || !p.dist || !p.upa || !p.thana || !p.po || !p.village)) return { ok: false, error: 'missing address' };
 
   // এনআইডি/জন্মনিবন্ধন: সাধারণ = এনআইডি আবশ্যক; জুনিয়র = দুটির একটি আবশ্যক; অন্যরা ঐচ্ছিক
   var nid = String(d.nid || '').trim(), reg = String(d.birthReg || '').trim();
   if (nid && !/^(\d{10}|\d{13}|\d{17})$/.test(nid)) return { ok: false, error: 'invalid nid' };
   if (reg && !/^\d{10,20}$/.test(reg)) return { ok: false, error: 'invalid birth reg' };
-  if (type === 'general' && String(d.reference || '') !== 'former' && !nid) return { ok: false, error: 'nid required' };
-  if (type === 'junior' && !nid && !reg) return { ok: false, error: 'nid or birth reg required' };
+    if (type === 'junior' && !nid && !reg) return { ok: false, error: 'nid or birth reg required' };
 
   // রেফারেন্স: নিজের সদস্য ধরণের রেফারেন্স চলবে না
   var ref = String(d.reference || 'none');
@@ -553,7 +553,7 @@ function submit_(d) {
   if (ref === type) return { ok: false, error: 'reference not allowed for this type' };
   if (ref === 'former' && type !== 'general' && type !== 'junior') return { ok: false, error: 'reference not allowed for this type' };
   var proof = safe_(d.referenceProof, 120);
-  if (ref !== 'none' && !proof) return { ok: false, error: 'reference proof required' };
+  if (!anyOk && ref !== 'none' && !proof) return { ok: false, error: 'reference proof required' };
   var fee = ref === 'former' ? 10 : Math.round(CONFIG.FEES[type] * (ref === 'none' ? 1 : 1 - CONFIG.REF_DISCOUNT));      // পূর্বের সদস্য: ১০ টাকা (পূর্বে পরিশোধিত)
 
   var accessId = String(d.accessId || '');

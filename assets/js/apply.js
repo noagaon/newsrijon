@@ -133,11 +133,12 @@
   function syncNidRules() {
     var t = val('memberType');
     var formerGen = t === 'general' && val('reference') === 'former';      // পূর্বের সদস্য হলে এনআইডি বাধ্যতামূলক নয়
-    if ($('nidReq')) $('nidReq').hidden = t !== 'general' || formerGen;
+    if ($('nidReq')) $('nidReq').hidden = true;
+    form.classList.toggle('opt-all', t === 'general');      // সাধারণ সদস্যের জন্য তারকা (*) চিহ্ন লুকানো
     $('birthRegWrap').hidden = t !== 'junior';
     if (t !== 'junior') $('birthReg').value = '';
     $('nidHelp').textContent = t === 'junior' ? 'এনআইডি অথবা জন্মনিবন্ধন সনদ নম্বর — যেকোনো একটি বাধ্যতামূলক'
-      : t === 'general' ? (formerGen ? '' : 'সাধারণ সদস্যের জন্য বাধ্যতামূলক') : 'ঐচ্ছিক';
+      : t === 'general' ? '' : 'ঐচ্ছিক';
   }
   // রেফারেন্স: নিজের সদস্য ধরণের রেফারেন্স বাছাই করা যাবে না
   function syncReference() {
@@ -583,9 +584,25 @@
     return true;
   }
 
+  function validateGeneral() {
+    if (val('nameBn') && !/^[\u0980-\u09FF\u200c\u200d\s.\-]+$/.test(val('nameBn'))) return fail('nameBn', 'নাম (বাংলায়) শুধু বাংলা অক্ষরে লিখুন।');
+    if (val('nameEn') && !/^[A-Za-z\s.\-']+$/.test(val('nameEn'))) return fail('nameEn', 'নাম (ইংরেজিতে) শুধু ইংরেজি অক্ষরে লিখুন।');
+    if (val('dob') && new Date(val('dob')) > new Date()) return fail('dob', 'জন্ম তারিখ ভবিষ্যতের হতে পারে না।');
+    var nid = en(val('nid')).replace(/[\s-]/g, ''), reg = en(val('birthReg')).replace(/[\s-]/g, '');
+    if (nid && !/^(\d{10}|\d{13}|\d{17})$/.test(nid)) return fail('nid', 'এনআইডি নম্বর সঠিক নয় (১০, ১৩ বা ১৭ অঙ্ক)।');
+    if (reg && !/^\d{10,20}$/.test(reg)) return fail('birthReg', 'জন্মনিবন্ধন সনদ নম্বর সঠিক নয় (শুধু অঙ্ক)।');
+    var phone = en(val('phone')).replace(/[\s-]/g, '');
+    if (phone && !/^\+?\d{7,16}$/.test(phone)) return fail('phone', 'ফোন নম্বর সঠিক নয়।');
+    var wa = en(val('whatsapp')).replace(/[\s-]/g, '');
+    if (wa && !/^\+?\d{7,16}$/.test(wa)) return fail('whatsapp', 'ওয়াটসঅ্যাপ নম্বর সঠিক নয়।');
+    if (val('email') && !$('email').checkValidity()) return fail('email', 'ইমেইল ঠিকানা সঠিক নয়।');
+    return true;
+  }
+
   function validate() {
     if (DONOR) return validateDonor();
     if (!val('memberType')) return fail('memberType', 'সদস্য ধরণ নির্বাচন করুন।');
+    if (val('memberType') === 'general') return validateGeneral();      // সাধারণ সদস্যের কোনো ঘর বাধ্যতামূলক নয়; দিলে শুধু ফরম্যাট যাচাই
     if (!val('nameBn')) return fail('nameBn', 'নাম (বাংলায়) লিখুন।');
     if (!/^[\u0980-\u09FF\u200c\u200d\s.\-]+$/.test(val('nameBn'))) return fail('nameBn', 'নাম (বাংলায়) শুধু বাংলা অক্ষরে লিখুন।');
     if (val('nameEn') && !/^[A-Za-z\s.\-']+$/.test(val('nameEn'))) return fail('nameEn', 'নাম (ইংরেজিতে) শুধু ইংরেজি অক্ষরে লিখুন।');
