@@ -592,6 +592,18 @@ function fillProfile_(no, r) {
       rg.setValue(x.v);
       if (x.h === 'ইমেইল') { var ac = findAccount_(no); if (ac && !String(ac.v[C.MAIL] || '')) ac.sh.getRange(ac.row, C.MAIL + 1).setValue(x.v); }
     });
+    done.forEach(function (x) {      // ইংরেজি নাম পরে যুক্ত হলে ড্রাইভের পিডিএফ ও ছবির ফাইলের নামও সেই নামে হয়
+      if (x.h !== 'নাম (ইংরেজি)') return;
+      var fno = String(a.row[a.t.head.indexOf('ফরম নম্বর')] || '').trim(), nm = x.v.replace(/[^A-Za-z0-9 ]/g, '').trim().replace(/\s+/g, '_').substring(0, 40);
+      if (!fno || !nm) return;
+      ['পিডিএফ লিংক', 'ছবির লিংক'].forEach(function (h) {
+        try {
+          var id = driveId_(cell_(a.t, a.row, h)); if (!id) return;
+          var f = DriveApp.getFileById(id), old = f.getName(), m = /\.[A-Za-z0-9]+$/.exec(old);
+          if (old.indexOf(fno) === 0) f.setName(fno + '_' + nm + (m ? m[0] : ''));
+        } catch (e) { console.error('rename ' + h + ': ' + (e && e.message)); }
+      });
+    });
     var nc = a.t.head.indexOf(FILL_NOTE_COL) + 1;
     if (!nc) { nc = sh.getLastColumn() + 1; sh.getRange(1, nc).setValue(FILL_NOTE_COL).setFontWeight('bold'); }
     var old = String(sh.getRange(rowNo, nc).getDisplayValue() || '').trim();

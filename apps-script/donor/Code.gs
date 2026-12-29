@@ -509,8 +509,7 @@ function auth_(req) {
 }
 
 function safeName_(nameEn) {
-  var n = String(nameEn || '').replace(/[^A-Za-z0-9 ]/g, '').trim().replace(/\s+/g, '_').substring(0, 40);
-  return n ? '_' + n : '';      // ইংরেজি নাম না থাকলে শুধু ফরম নম্বরই ফাইলের নাম
+  return '_' + (String(nameEn || 'APPLICANT').replace(/[^A-Za-z0-9 ]/g, '').trim().replace(/\s+/g, '_').substring(0, 40) || 'APPLICANT');      // ইংরেজি নাম না থাকলে APPLICANT
 }
 
 function setStatus_(sh, row, text) {
