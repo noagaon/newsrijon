@@ -655,8 +655,8 @@ function submit_(d) {
 
 
 // ফরম নম্বরের ক্রম একবার ১ থেকে শুরু করে (RESET_SEQ_VERSION বদলালে আবার একবার শূন্য হয়)
-var SEQ_START = 5;      // সদস্য আবেদন ফরমের প্রথম নম্বর (v5 রিসেটে এখান থেকে শুরু)
-var RESET_SEQ_VERSION = 'v5';      // (v3: আবার ১ থেকে; আগের বার শূন্য করা হয়েছিল; ভবিষ্যতে আবার শূন্য করতে চাইলে এই সংখ্যা বদলান)
+var SEQ_START = 9;      // সদস্য আবেদন ফরমের প্রথম নম্বর (v6 রিসেটে এখান থেকে শুরু)
+var RESET_SEQ_VERSION = 'v6';      // (v3: আবার ১ থেকে; আগের বার শূন্য করা হয়েছিল; ভবিষ্যতে আবার শূন্য করতে চাইলে এই সংখ্যা বদলান)
 function resetSeqOnce_(props) {
   if (props.getProperty('seq_reset') === RESET_SEQ_VERSION) return;
   var all = props.getProperties();
