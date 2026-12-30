@@ -431,6 +431,7 @@ function profile_(no) {
     hasSig: !!String(acc0_(no, C.SIG) || ''),
     hasFormPdf: !!driveId_(cell_(a.t, a.row, 'পিডিএফ লিংক')),
     hasRegPdf: !!driveId_(cell_(a.t, a.row, 'নিবন্ধন ফরম লিংক')),
+    hasUploadForm: !!driveId_(cell_(a.t, a.row, 'আপলোড ফরম')),
     hasPhoto: !!(String(acc0_(no, C.PHOTO)) || driveId_(cell_(a.t, a.row, 'ছবির লিংক'))),
     saved: { id: String(acc0_(no, C.IDC_AT)), photo: String(acc0_(no, C.PHC_AT)) } };
 }
@@ -516,9 +517,13 @@ function verifyMember_(r) {
 // ---------------------------------------------------------------- আবেদন ফরমের মূল পিডিএফ (শুধু ডাউনলোড; বদলানোর কোনো ব্যবস্থা নেই)
 function formPdf_(no, r) {
   var a = applicationRow_(no); if (!a) return { ok: false, error: 'notfound' };
-  var reg = r && r.kind === 'reg', col = reg ? 'নিবন্ধন ফরম লিংক' : 'পিডিএফ লিংক';     // নিবন্ধন ফরম: কর্তৃপক্ষ স্বাক্ষরসহ আপলোড করে লিংক বসায়
-  var id = driveId_(cell_(a.t, a.row, col)); if (!id) return { ok: false, error: reg ? 'noreg' : 'nopdf' };
-  return { ok: true, name: (reg ? 'Registration-' : 'Application-') + slug_(cell_(a.t, a.row, 'ফরম নম্বর') || no) + '.pdf', data: Utilities.base64Encode(DriveApp.getFileById(id).getBlob().getBytes()) };
+  var kind = r && r.kind, fno = slug_(cell_(a.t, a.row, 'ফরম নম্বর') || no);
+  var col = kind === 'reg' ? 'নিবন্ধন ফরম লিংক' : kind === 'upl' ? 'আপলোড ফরম' : 'পিডিএফ লিংক';     // নিবন্ধন/আপলোড ফরম: কর্তৃপক্ষ আপলোড করে লিংক বসায়
+  var id = driveId_(cell_(a.t, a.row, col)); if (!id) return { ok: false, error: kind === 'reg' ? 'noreg' : kind === 'upl' ? 'noupl' : 'nopdf' };
+  var f = DriveApp.getFileById(id), blob = f.getBlob(), mime = String(blob.getContentType() || 'application/pdf');
+  if (!/^(application\/pdf|image\/(jpeg|png|webp|gif))$/.test(mime)) return { ok: false, error: 'badtype' };
+  var ext = mime === 'application/pdf' ? 'pdf' : mime.split('/')[1].replace('jpeg', 'jpg');
+  return { ok: true, mime: mime, name: (kind === 'reg' ? 'Registration-' : kind === 'upl' ? 'Signed-Form-' : 'Application-') + fno + '.' + ext, data: Utilities.base64Encode(blob.getBytes()) };
 }
 
 // ---------------------------------------------------------------- আবেদনের সময় ফাঁকা রাখা তথ্য পরে যুক্ত করা

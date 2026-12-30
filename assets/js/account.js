@@ -14,6 +14,7 @@
   function stored() { try { return localStorage.getItem(TK) || sessionStorage.getItem(TK) || ''; } catch (e) { return ''; } }
 
   var ERR = {
+    noupl: 'আপলোডকৃত ফরম পাওয়া যায়নি।', badtype: 'ফাইলের ধরণ সমর্থিত নয় (শুধু পিডিএফ বা ছবি)।',
     filled: 'এই তথ্য আগেই দেওয়া আছে, তাই বদলানো যাবে না।', nothing: 'যোগ করার মতো কিছু লেখা হয়নি।', duplicate: 'এই নম্বর দিয়ে একই ধরণে আরেকটি আবেদন আছে।',
     invalid: 'তথ্য সঠিকভাবে দিন (এনআইডি শুধু সংখ্যা)।',
     nomatch: 'দেওয়া তথ্য আমাদের রেকর্ডের সাথে মেলেনি। সদস্য ধরণ, নম্বর ও এনআইডি ঠিক আছে কি না দেখুন। বারবার ভুল হলে ৩০ মিনিটের জন্য তালা পড়বে।',
@@ -222,7 +223,8 @@
     api('acct_profile').then(function (r) {
       if (!r.ok) { $('pBody').innerHTML = '<p class="status error">আবেদনের তথ্য পাওয়া যায়নি।</p>'; return; }
       var pdfBox = '<div class="form-pdfs"><div class="form-pdf"><h3>আবেদন ফরম</h3><p>"দেখুন"-এ জমা দেওয়ার সময়ের মূল ফরম দেখা যাবে। "ডাউনলোড"-এ পরে যুক্ত করা তথ্যসহ হালনাগাদ ফরম নামবে (জমার সময় আগের মতোই থাকবে)।</p>' + (r.hasFormPdf ? '<button class="btn btn-primary" type="button" data-fview="apply">আবেদন ফরম দেখুন</button> ' : '') + '<button class="btn btn-outline" type="button" data-fdl="apply">⬇️ আবেদন ফরম (PDF) ডাউনলোড</button>' + '</div>' +
-        '<div class="form-pdf"><h3>নিবন্ধন ফরম</h3><p>কর্তৃপক্ষের স্বাক্ষরসহ চূড়ান্ত ফরম।</p>' + (r.hasRegPdf ? '<button class="btn btn-primary" type="button" data-fview="reg">নিবন্ধন ফরম দেখুন</button> <button class="btn btn-outline" type="button" data-fdl="reg">⬇️ ডাউনলোড</button>' : '<span class="muted">কর্তৃপক্ষ এখনো আপলোড করেনি।</span>') + '</div></div>';
+        '<div class="form-pdf"><h3>নিবন্ধন ফরম</h3><p>কর্তৃপক্ষের স্বাক্ষরসহ চূড়ান্ত ফরম।</p>' + (r.hasRegPdf ? '<button class="btn btn-primary" type="button" data-fview="reg">নিবন্ধন ফরম দেখুন</button> <button class="btn btn-outline" type="button" data-fdl="reg">⬇️ ডাউনলোড</button>' : '<span class="muted">কর্তৃপক্ষ এখনো আপলোড করেনি।</span>') + '</div>' +
+        (r.hasUploadForm ? '<div class="form-pdf"><h3>আপলোডকৃত ফরম</h3><p>কর্তৃপক্ষের আপলোড করা সই-করা কপি।</p><button class="btn btn-primary" type="button" data-fview="upl">ফরম দেখুন</button> <button class="btn btn-outline" type="button" data-fdl="upl">⬇️ ডাউনলোড</button></div>' : '') + '</div>';
       $('pBody').innerHTML = pdfBox + fillBox(r.missing) + r.groups.map(function (g) {
         if (!g.items.length) return '';
         return '<h3>' + esc(g.title) + '</h3><div class="table-wrap"><table><tbody>' + g.items.map(function (i) { return '<tr><th scope="row">' + esc(i.k) + '</th><td>' + esc(i.v) + '</td></tr>'; }).join('') + '</tbody></table></div>';
@@ -243,9 +245,9 @@
       el.innerHTML = (sv[x[0]] ? 'সংরক্ষিত ' + SAVE_TXT[x[0]] + ' (' + esc(bn(sv[x[0]])) + ') <button class="btn btn-outline" type="button" data-getcard="' + x[0] + '">⬇️ সংরক্ষিত কপি ডাউনলোড</button> — ' : '') + 'পিডিএফ ডাউনলোড করলে কার্ডটি আপনার অ্যাকাউন্টে নিজে থেকে সংরক্ষিত হয়।';
     });
   }
-  function saveDownload(b64, name) {
+  function saveDownload(b64, name, mime) {
     var bin = atob(b64), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
-    var u = URL.createObjectURL(new Blob([a], { type: 'application/pdf' })), l = document.createElement('a'); l.href = u; l.download = name; document.body.appendChild(l); l.click(); setTimeout(function () { l.remove(); URL.revokeObjectURL(u); }, 1500);
+    var u = URL.createObjectURL(new Blob([a], { type: mime || 'application/pdf' })), l = document.createElement('a'); l.href = u; l.download = name; document.body.appendChild(l); l.click(); setTimeout(function () { l.remove(); URL.revokeObjectURL(u); }, 1500);
   }
   function b64OfBytes(bytes) { var s = '', ch = 0x8000; for (var i = 0; i < bytes.length; i += ch) s += String.fromCharCode.apply(null, bytes.subarray(i, i + ch)); return btoa(s); }
   document.addEventListener('click', function (e) {
@@ -265,8 +267,8 @@
     f.disabled = true;
     api('acct_form_pdf', { kind: kind }).then(function (r) {
       f.disabled = false; if (!r.ok) { if (w) w.close(); status('error', errMsg(r)); return; }
-      if (view) { var bin = atob(r.data), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); var u = URL.createObjectURL(new Blob([a], { type: 'application/pdf' })); if (w) w.location = u; else saveDownload(r.data, r.name); }
-      else saveDownload(r.data, r.name);
+      if (view) { var bin = atob(r.data), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); var u = URL.createObjectURL(new Blob([a], { type: r.mime || 'application/pdf' })); if (w) w.location = u; else saveDownload(r.data, r.name, r.mime); }
+      else saveDownload(r.data, r.name, r.mime);
     }).catch(function () { f.disabled = false; if (w) w.close(); });
   });
   /* ---------- নিউজফিড ---------- */
