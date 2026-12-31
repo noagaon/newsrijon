@@ -530,7 +530,7 @@ function submit_(d) {
   var type = String(d.memberType || '');
   if (!CONFIG.FOLDERS[type]) return { ok: false, error: 'invalid member type' };      // দাতা সদস্য এখানে নয় — আলাদা স্ক্রিপ্টে (apps-script/donor)
 
-  var anyOk = type === 'general';      // সাধারণ সদস্যের কোনো তথ্য বাধ্যতামূলক নয় (দিলে ফরম্যাট যাচাই হয়)
+  var anyOk = true;      // সাধারণ, প্রবাসী ও জুনিয়র — কোনো তথ্য বাধ্যতামূলক নয় (দিলে ফরম্যাট যাচাই হয়)
   var required = ['nameBn', 'profession', 'country'];
   for (var i = 0; i < required.length && !anyOk; i++) {
     if (!String(d[required[i]] || '').trim()) return { ok: false, error: 'missing ' + required[i] };
@@ -545,7 +545,6 @@ function submit_(d) {
   var nid = String(d.nid || '').trim(), reg = String(d.birthReg || '').trim();
   if (nid && !/^(\d{10}|\d{13}|\d{17})$/.test(nid)) return { ok: false, error: 'invalid nid' };
   if (reg && !/^\d{10,20}$/.test(reg)) return { ok: false, error: 'invalid birth reg' };
-    if (type === 'junior' && !nid && !reg) return { ok: false, error: 'nid or birth reg required' };
 
   // রেফারেন্স: নিজের সদস্য ধরণের রেফারেন্স চলবে না
   var ref = String(d.reference || 'none');

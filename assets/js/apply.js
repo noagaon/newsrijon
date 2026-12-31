@@ -134,11 +134,10 @@
     var t = val('memberType');
     var formerGen = t === 'general' && val('reference') === 'former';      // পূর্বের সদস্য হলে এনআইডি বাধ্যতামূলক নয়
     if ($('nidReq')) $('nidReq').hidden = true;
-    form.classList.toggle('opt-all', t === 'general');      // সাধারণ সদস্যের জন্য তারকা (*) চিহ্ন লুকানো
+    form.classList.toggle('opt-all', !!t);      // সব সদস্য ধরণে তারকা (*) চিহ্ন লুকানো
     $('birthRegWrap').hidden = t !== 'junior';
     if (t !== 'junior') $('birthReg').value = '';
-    $('nidHelp').textContent = t === 'junior' ? 'এনআইডি অথবা জন্মনিবন্ধন সনদ নম্বর — যেকোনো একটি বাধ্যতামূলক'
-      : t === 'general' ? '' : 'ঐচ্ছিক';
+    $('nidHelp').textContent = t === 'junior' ? 'এনআইডি অথবা জন্মনিবন্ধন সনদ নম্বর — যেকোনো একটি' : '';
   }
   // রেফারেন্স: নিজের সদস্য ধরণের রেফারেন্স বাছাই করা যাবে না
   function syncReference() {
@@ -602,7 +601,7 @@
   function validate() {
     if (DONOR) return validateDonor();
     if (!val('memberType')) return fail('memberType', 'সদস্য ধরণ নির্বাচন করুন।');
-    if (val('memberType') === 'general') return validateGeneral();      // সাধারণ সদস্যের কোনো ঘর বাধ্যতামূলক নয়; দিলে শুধু ফরম্যাট যাচাই
+    return validateGeneral();      // সাধারণ সদস্যের কোনো ঘর বাধ্যতামূলক নয়; দিলে শুধু ফরম্যাট যাচাই
     if (!val('nameBn')) return fail('nameBn', 'নাম (বাংলায়) লিখুন।');
     if (!/^[\u0980-\u09FF\u200c\u200d\s.\-]+$/.test(val('nameBn'))) return fail('nameBn', 'নাম (বাংলায়) শুধু বাংলা অক্ষরে লিখুন।');
     if (val('nameEn') && !/^[A-Za-z\s.\-']+$/.test(val('nameEn'))) return fail('nameEn', 'নাম (ইংরেজিতে) শুধু ইংরেজি অক্ষরে লিখুন।');
