@@ -575,11 +575,6 @@ function submit_(d) {
     d.dob = (dbr && dbr.dob) || String(d.dob || '').trim();
     d.gender = (dbr && dbr.gender) || String(d.gender || '').trim();
     d.religion = (dbr && dbr.religion) || String(d.religion || '').trim();
-    if (!d.gender) return { ok: false, error: 'missing gender' };
-    if (!d.religion) return { ok: false, error: 'missing religion' };
-    if (!d.mother) return { ok: false, error: 'missing mother' };
-    if (!d.dob) return { ok: false, error: 'missing dob' };
-    if (!d.father) return { ok: false, error: 'missing father' };
 
     var sh = sheet_(CONFIG.APPLY_TAB, APPLY_HEADERS);
 

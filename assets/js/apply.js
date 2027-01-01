@@ -850,7 +850,7 @@
           setStatus('error', 'এই ফোন নম্বর বা আজকের জন্য জমার সীমা শেষ। কিছুক্ষণ পর আবার চেষ্টা করুন বা সংগঠনের সাথে যোগাযোগ করুন।');
         } else if (err && err.code === 'duplicate') {
           setStatus('error', 'এই সদস্য ধরণে একই এনআইডি/জন্মনিবন্ধন নম্বর দিয়ে ইতোমধ্যে আবেদন করা হয়েছে। অন্য সদস্য ধরণে আবেদন করা যাবে। প্রয়োজনে সংগঠনের সাথে যোগাযোগ করুন।');
-        } else setStatus('error', 'দুঃখিত, আবেদন জমা হয়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।' + (err && err.message && /[a-z]/i.test(err.message) ? '' : ' ' + (err.message || '')));
+        } else setStatus('error', 'দুঃখিত, আবেদন জমা হয়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।' + (err && err.code ? ' (সার্ভারের বার্তা: ' + String(err.code).substring(0, 60) + ')' : ''));
       }
     }).then(function () {
       busy = false; btn.disabled = !(approved || DONOR);
